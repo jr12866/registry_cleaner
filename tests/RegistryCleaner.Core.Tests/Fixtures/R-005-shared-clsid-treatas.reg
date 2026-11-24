@@ -1,0 +1,14 @@
+; R-005 — the shared-COM regression case. The server file of the first class is
+; gone, but another class registration redirects to it through TreatAs, so it is
+; still in use and must not be reported. The second class has a server of its own
+; that is still installed.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\CLSID\{AAAAAAAA-1111-2222-3333-444444444444}\InprocServer32]
+""="C:\\Program Files\\Contoso\\shared.dll"
+
+[HKEY_CLASSES_ROOT\CLSID\{BBBBBBBB-1111-2222-3333-444444444444}]
+"TreatAs"="{AAAAAAAA-1111-2222-3333-444444444444}"
+
+[HKEY_CLASSES_ROOT\CLSID\{BBBBBBBB-1111-2222-3333-444444444444}\InprocServer32]
+""="C:\\Program Files\\Contoso\\present.dll"

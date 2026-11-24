@@ -163,7 +163,7 @@ public static class RegFileFixtureParser
             }
 
             kind = RegistryValueKind.String;
-            data = right[1..^1].Replace("\\\\", "\\", StringComparison.Ordinal);
+            data = Unescape(right[1..^1]);
             return true;
         }
 
@@ -214,6 +214,19 @@ public static class RegFileFixtureParser
                 return false;
         }
     }
+
+    /// <summary>
+    /// Unescapes a quoted string value.
+    /// </summary>
+    /// <remarks>
+    /// The export format escapes a backslash as <c>\\</c> and a quote inside a string
+    /// as <c>\"</c>. Both have to be undone, or an uninstall command line comes out
+    /// with stray backslashes in front of its quotes and no path can be read from it.
+    /// </remarks>
+    private static string Unescape(string value) =>
+        value
+            .Replace("\\\"", "\"", StringComparison.Ordinal)
+            .Replace("\\\\", "\\", StringComparison.Ordinal);
 
     private static byte[] ParseHexBytes(string payload, int lineNumber)
     {

@@ -1,0 +1,10 @@
+; R-005 — the shared-COM regression case, through a ProgID. The ProgID points at the
+; class, so the class is still in use even though its server file is gone.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\CLSID\{CCCCCCCC-1111-2222-3333-444444444444}\InprocServer32]
+""="C:\\Program Files\\Contoso\\viaprogid.dll"
+"ProgID"="Contoso.Referenced.Thing"
+
+[HKEY_CLASSES_ROOT\Contoso.Referenced.Thing\CLSID]
+""="{CCCCCCCC-1111-2222-3333-444444444444}"

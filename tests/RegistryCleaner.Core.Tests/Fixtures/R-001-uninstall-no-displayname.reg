@@ -1,0 +1,8 @@
+; R-001 — a malformed record. There is no DisplayName, so the key is reported for
+; awareness only, at a reduced confidence: a record without a name may still be
+; referenced by an installer.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{7A2C1B44-4444-4A2B-9C3D-0123456789AB}]
+"InstallLocation"="C:\\Program Files\\Contoso\\Ghost\\"
+"UninstallString"="\"C:\\Program Files\\Contoso\\Ghost\\unins000.exe\""

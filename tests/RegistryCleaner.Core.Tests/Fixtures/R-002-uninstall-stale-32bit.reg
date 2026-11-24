@@ -1,0 +1,7 @@
+; R-002 — a stale uninstall record registered by a 32-bit application.
+; @view=Registry32
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{7A2C1B44-5555-4A2B-9C3D-0123456789AB}]
+"DisplayName"="Legacy 32-bit Tool"
+"InstallLocation"="C:\\Program Files (x86)\\Legacy Tool\\"
+"UninstallString"="\"C:\\Program Files (x86)\\Legacy Tool\\unins000.exe\""

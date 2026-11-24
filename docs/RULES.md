@@ -444,3 +444,80 @@ Every new rule must satisfy all of the following before it ships:
 - [ ] Has a "must find" fixture and a "must not find" fixture in the test harness.
 - [ ] Is covered by the manual verification checklist in `SAFETY.md` §9 where applicable.
 - [ ] Is listed in this document with its tier and confidence baseline.
+
+---
+
+## Implementation notes — M1
+
+These are the things the M1 implementation learned that the descriptions above do not
+say. They are recorded here because they will otherwise be rediscovered the hard way.
+
+### The registry view changes what a path means
+
+A registry value stores its paths unexpanded. What `%CommonProgramFiles%` means depends
+on the view the value was read from: in the 64-bit view it is
+`C:\Program Files\Common Files`, and in the 32-bit view it is
+`C:\Program Files (x86)\Common Files`. `%SystemRoot%\System32` likewise means
+`SysWOW64` to a 32-bit application.
+
+Expanding both views with the 64-bit environment is a false-positive machine. On the
+reference machine it turned 37 in-box MDAC and ink registrations into findings before
+it was found and fixed. `ViewEnvironment` expands for the view, and every probe takes
+the view it came from.
+
+### A bare file name is not a missing file
+
+`InprocServer32 = "combase.dll"` names a library that the system resolves through its
+own search path. There is no path to probe, and nothing on disk to be missing. A rule
+that treats a bare name as a path reports every in-box COM class as broken. Bare
+names are therefore never probed and never reported.
+
+### The class store contains junctions
+
+`HKCU\Software\Classes\Local Settings` points back at `HKCU\Software`, and the
+shell's BagMRU tree underneath it leads straight back into it. A recursive walk over
+the class store follows that loop until the stack is gone — which is exactly what
+happened on the first live run of M1.
+
+Two rules now protect every walk:
+
+- a key whose name repeats one of its own ancestors is skipped (a junction loop);
+- the `Local Settings` junction is skipped at the top level, because its content is
+  reachable through its real location.
+
+The walks are iterative rather than recursive, so a structure like this cannot
+exhaust the stack at all.
+
+### In-box components are wider than `%SystemRoot%`
+
+`SAFETY.md` §4.3 protects COM servers under `%SystemRoot%`. In practice the in-box
+components also live under the system's shared `Common Files` directory — the MDAC,
+ADO and ink libraries. Both COM rules and R-004 now treat the Windows directory and
+both `Common Files` directories as in-box. A program installed under `Program Files`
+proper is *not* in-box: those are ordinary third-party applications, and their
+registrations may well be genuine residue.
+
+### The Windows Installer's product code is squished
+
+`HKLM\SOFTWARE\Classes\Installer\Products\<key>` holds the product code with every
+byte's two hex digits swapped. `InstallerProductCode` implements it, and the
+implementation was verified against all 794 product records on the reference machine:
+every one decoded to exactly the product code its own `InstallProperties` names.
+
+A per-user install is recorded under
+`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\<SID>\Products`,
+not under `Installer\Products`. R-001 checks both.
+
+### Rules may not lower a confidence, only cap it
+
+`SAFETY.md` §3 caps confidence at 69 when a path cannot be verified. A rule that
+starts below that cap keeps its own value: an unverifiable uninstall record is 65,
+not 69, because nothing about it was proven.
+
+### The reference index is keyed by GUID, not by view
+
+A GUID registered in both the 64-bit and the 32-bit view is one entry in the index.
+That means a reference found in either view marks the GUID as referenced in both. The
+effect is to *suppress* a finding that might otherwise be reported, never to invent
+one — the safe direction.
+

@@ -24,6 +24,10 @@ C:\git\registry_cleaner\
 │   │   ├── Registry\
 │   │   │   ├── IRegistryReader.cs
 │   │   │   ├── WindowsRegistryReader.cs        # M1
+│   │   │   ├── IRegistryTreeWalker.cs          # M1 — one-pass subtree walk
+│   │   │   ├── PhysicalFileSystemProbe.cs      # M1
+│   │   │   ├── ExecutablePath.cs               # M1 — path out of a command line
+│   │   │   ├── ViewEnvironment.cs              # M1 — expansion per registry view
 │   │   │   ├── RegistryLocation.cs
 │   │   │   ├── RegistryValue.cs
 │   │   │   ├── RegistryValueKind.cs
@@ -33,24 +37,32 @@ C:\git\registry_cleaner\
 │   │   ├── Analysis\
 │   │   │   ├── ReferenceIndex.cs
 │   │   │   ├── ReferenceIndexBuilder.cs
+│   │   │   ├── InstallerProductCode.cs         # M1 — squished product codes
 │   │   │   ├── ConfidenceScorer.cs
-│   │   │   └── RiskTierer.cs
+│   │   │   ├── RiskTierer.cs
+│   │   │   └── ScanResult.cs                   # M1
 │   │   ├── Findings\
 │   │   │   ├── Finding.cs
 │   │   │   ├── RiskTier.cs
 │   │   │   ├── FindingKind.cs
 │   │   │   └── FindingCategory.cs
+│   │   ├── Logging\
+│   │   │   └── IScanLogger.cs                  # M1
 │   │   ├── Rules\
 │   │   │   ├── IRegistryRule.cs
 │   │   │   ├── ScanContext.cs
 │   │   │   ├── RuleCatalog.cs
+│   │   │   ├── RuleSupport.cs                  # M1 — shared rule helpers
 │   │   │   └── Catalog\
 │   │   │       ├── UninstallRules.cs          # R-001 .. R-003
-│   │   │       ├── ComRules.cs                # R-004 .. R-007
+│   │   │       ├── AppPathRules.cs            # R-004
+│   │   │       ├── ComRules.cs                # R-005 .. R-007
 │   │   │       ├── ShellIntegrationRules.cs   # R-008 .. R-011
 │   │   │       ├── StartupRules.cs            # R-012
 │   │   │       ├── SystemResidueRules.cs      # R-013 .. R-015
 │   │   │       └── ClutterRules.cs            # R-016 .. R-020
+│   │   ├── Scanning\
+│   │   │   └── RegistryScanner.cs              # M1 — runs the catalog
 │   │   ├── Safety\
 │   │   │   ├── ProtectedPathGuard.cs
 │   │   │   ├── ProtectedPath.cs
@@ -277,13 +289,34 @@ A scan is **point-in-time per hive**, not globally atomic. The scan timestamp is
 
 ### Performance budget
 
-| Phase | Target | Notes |
-|-------|--------|-------|
-| Snapshot | ≤ 8 s | Cached enumeration; skips values under protected paths where rules never look |
-| Reference index | ≤ 12 s | Dominant cost — full walk of the Classes trees |
-| Rule execution | ≤ 20 s | Parallel; dominated by file-existence probes, which are cached by path |
-| Scoring | < 1 s | In-memory |
-| **Total** | **≤ 40 s** | Re-run incrementally in the GUI via rule-level caching |
+Measured on the reference machine (Windows 11, a class store with 8,801 machine-wide
+class registrations and 6,654 in the 32-bit store):
+
+| Phase | Budget | Measured | Notes |
+|-------|--------|----------|-------|
+| Reference index | ≤ 12 s | **20.4 s** | Dominant cost — a full walk of the class store |
+| Rule execution | ≤ 20 s | **1.9 s** | The rules are cheap; the file probes are cached by path |
+| Scoring | < 1 s | < 0.1 s | In-memory |
+| **Total** | **≤ 40 s** | **22.1 s** | `rc scan` on the reference machine |
+
+The reference index is over its budget, and it was left there deliberately. The index
+is what makes an "orphan" claim provable, so it is walked in full; the alternatives
+are a lazy index, which costs a second pass, and a shallower walk, which risks missing
+a reference and reporting a live registration as an orphan. The total is still well
+inside the 40 s the product promises.
+
+Two things dominate the index build, and both were found by measurement rather than by
+guessing:
+
+- **Opening every key by its full path.** The reader opens each key relative to its
+  parent — one registry operation instead of one per path segment — through
+  `IRegistryTreeWalker`, and keeps what it read so the rules do not read it again.
+  This halved the index build time, from 37.2 s to 20.4 s.
+- **The merged `HKCR` view.** `HKEY_CLASSES_ROOT` is not a real key: it is the union
+  of `HKLM\SOFTWARE\Classes` and `HKCU\Software\Classes`, with the per-user store
+  winning for values that exist in both. The reader merges the two deliberately rather
+  than going through `Registry.ClassesRoot`, whose view handling does not do what the
+  32-bit store needs.
 
 If the full index proves too slow on large machines, the fallback is a **lazy reference index**:
 build the index only for GUIDs that candidate rules actually produce, on demand, then cache. This

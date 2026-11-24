@@ -1,0 +1,9 @@
+; R-001 — a healthy uninstall record. The program is still installed, so there is
+; nothing to report.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{7A2C1B44-2222-4A2B-9C3D-0123456789AB}]
+"DisplayName"="Fabrikam Tool"
+"Publisher"="Fabrikam"
+"InstallLocation"="C:\\Program Files\\Fabrikam\\Tool\\"
+"UninstallString"="\"C:\\Program Files\\Fabrikam\\Tool\\unins000.exe\" /SILENT"

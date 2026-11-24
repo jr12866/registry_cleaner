@@ -75,8 +75,28 @@ security bug, not a bug. Before opening a pull request:
 6. **Never target a protected path.** `ProtectedPathGuard` will block it, but a rule that tries is a
    rejected pull request.
 7. **Write both fixtures.** A "must find" tree that produces exactly N findings, and a "must not
-   find" tree that produces zero. See the fixtures in the test harness.
+   find" tree that produces zero. The fixtures live in
+   `tests/RegistryCleaner.Core.Tests/Fixtures/`, named after the rule, and are copied to the test
+   output directory by the test project.
 8. **Update `docs/RULES.md`** with the new rule's tier, confidence baseline, and detection logic.
+
+### Traps the live registry sets
+
+These are not obvious from the fixtures, and each of them produced a false positive on the first
+live run. `docs/RULES.md` has the full write-up.
+
+- **Expand environment variables for the view the value came from.** `%CommonProgramFiles%`
+  means different directories in the 64-bit and the 32-bit view. Use `ViewEnvironment` and pass
+  the view to `RuleSupport.Probe`.
+- **A bare file name is not a path.** `InprocServer32 = "combase.dll"` is resolved by the system,
+  not by a probe. Never report one.
+- **An unquoted path with spaces is not a command line.** Use `ExecutablePath`, which finds the
+  shortest prefix that looks like an executable, rather than splitting on the first space.
+- **The class store contains junctions.** A walk that follows one never ends. Use the reader's
+  own walk, which skips a child whose name repeats one of its own ancestors.
+- **The Windows Installer squishes its product codes.** Use `InstallerProductCode`, and look in
+  both `Installer\Products` and `Installer\UserData\<SID>\Products`.
+
 
 ### Risk tier guidance
 

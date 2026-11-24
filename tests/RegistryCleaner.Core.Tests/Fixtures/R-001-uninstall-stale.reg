@@ -1,0 +1,11 @@
+; R-001 — a stale uninstall record in the 64-bit view.
+; The install directory and the uninstaller are both gone, so the record is residue.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{7A2C1B44-1111-4A2B-9C3D-0123456789AB}]
+"DisplayName"="Contoso Widget Suite"
+"DisplayVersion"="2.4.1"
+"Publisher"="Contoso Ltd"
+"InstallLocation"="C:\\Program Files\\Contoso\\"
+"UninstallString"="\"C:\\Program Files\\Contoso\\unins000.exe\" /SILENT"
+"EstimatedSize"=dword:0000c800

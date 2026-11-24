@@ -1,4 +1,5 @@
 ﻿using System.CommandLine;
+using RegistryCleaner.Cli.Commands;
 using RegistryCleaner.Core.Safety;
 
 namespace RegistryCleaner.Cli;
@@ -9,8 +10,8 @@ namespace RegistryCleaner.Cli;
 /// <remarks>
 /// The full command surface — <c>scan</c>, <c>plan</c>, <c>apply</c>, <c>restore</c>,
 /// <c>backups</c>, <c>verify</c>, <c>rules</c>, <c>export</c> — is specified in
-/// <c>docs/UI.md</c> and arrives in milestone M1. M0 establishes the entry point, the
-/// elevation probe, and the help text.
+/// <c>docs/UI.md</c>. Milestone M1 ships <c>scan</c> and <c>rules</c>; the mutating
+/// commands arrive with the backup and restore machinery in M3.
 /// </remarks>
 internal static class Program
 {
@@ -27,13 +28,16 @@ internal static class Program
             backup that can be restored.
             """);
 
+        rootCommand.Add(ScanCommand.Create());
+        rootCommand.Add(RulesCommand.Create());
+
         rootCommand.SetAction(_ =>
         {
             Console.WriteLine($"Registry Cleaner {version}");
             Console.WriteLine($"Elevated: {(ElevationGuard.IsElevated() ? "yes" : "no")}");
             Console.WriteLine();
-            Console.WriteLine("Milestone M0: the command surface arrives in M1.");
-            Console.WriteLine("See docs/UI.md for the planned command reference.");
+            Console.WriteLine("Commands: scan, rules");
+            Console.WriteLine("See docs/UI.md for the full command reference.");
             return 0;
         });
 

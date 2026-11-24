@@ -1,0 +1,7 @@
+; R-004 — an App Paths entry that points at the wrong place, while the program itself
+; is installed under the entry's own search path. Only the value is wrong.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\fabrikam.exe]
+""="C:\\Program Files\\Fabrikam\\Old\\fabrikam.exe"
+"Path"="C:\\Program Files\\Fabrikam\\Current"

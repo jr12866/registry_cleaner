@@ -1,0 +1,7 @@
+; R-005 — an orphaned CLSID. The server file is gone, and nothing in the scanned
+; hives refers to the GUID, so the registration is residue.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\CLSID\{0F1E2D3C-4B5A-6789-ABCD-EF0123456789}]
+[HKEY_CLASSES_ROOT\CLSID\{0F1E2D3C-4B5A-6789-ABCD-EF0123456789}\InprocServer32]
+""="C:\\Program Files\\Contoso\\comctl.dll"

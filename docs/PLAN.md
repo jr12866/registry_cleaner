@@ -179,8 +179,8 @@ Estimates assume one developer with AI assistance and a Windows 11 test machine.
 | Milestone | Contents | Estimate | Status |
 |-----------|----------|----------|--------|
 | **M0 — Foundation** | Solution scaffold (`Core`, `Cli`, `Gui`, `Core.Tests`, `TestHarness`), CI, `IRegistryReader` abstraction + in-memory fake, protected-path guard with tests, decision log frozen | 1 day | ✅ **Complete** |
-| **M1 — Read + first rules** | Real registry provider with caching and dual-view support, reference index, CLI `scan` with table + JSON output, rules R-001…R-005 | 2 days | Next |
-| **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | — |
+| **M1 — Read + first rules** | Real registry provider with caching and dual-view support, reference index, CLI `scan` with table + JSON output, rules R-001…R-005 | 2 days | ✅ **Complete** |
+| **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | Next |
 | **M3 — Apply + restore** | Backup writer (`.reg` + manifest), verification, journal, apply engine, `restore` command, round-trip fixture test | 3 days | — |
 | **M4 — WPF GUI** | Scan → filter → review → select → clean → undo flow, detail pane, confirmation dialogs, elevation handling | 3 days | — |
 | **M5 — Hardening + ship** | Test coverage, performance pass on large hives, single-file publish profiles, installer/bundle, user documentation | 2 days | — |
@@ -200,6 +200,23 @@ product is valuable well before the schedule ends.
 | Tests | **84 passing** — guard bypass attempts, path normalization, fixture parsing |
 | CI | Build, test, coverage, CLI smoke test, single-file publish, and a reproducible-build check |
 | Verified | Release build with 0 warnings; `rc --version` and `rc --help` run; single-file GUI publish produces a **64.4 MB** executable |
+
+### What M1 delivered
+
+| Item | Detail |
+|------|--------|
+| Registry access | `WindowsRegistryReader` over `Microsoft.Win32.Registry`: both views, a merged `HKCR`, a per-key cache, and no throwing on an unreadable key |
+| Filesystem access | `PhysicalFileSystemProbe` — `Exists` / `Missing` / `Unverifiable`, with the network and removable-media cases kept distinct from "missing" |
+| Reference index | `ReferenceIndex` / `ReferenceIndexBuilder`: 40,913 class definitions and 6,416 referenced GUIDs on the reference machine, built in ~20 s |
+| Rules | R-001 … R-005, each with a "must find" and a "must not find" fixture, including the shared-COM regression |
+| CLI | `rc scan` with the console table and `--json`, `rc rules` |
+| Tests | **121 passing** (84 from M0, 37 new) |
+| Measured | A live scan of the reference machine: **22 s**, 253 findings, all `S3`, no `S1`/`S2` |
+
+The 253 findings are genuine residue: 247 of them are Edge and Chrome updater
+registrations whose versioned folders were deleted by an update, and the rest are
+empty class registrations and a handful of uninstalled applications.
+
 
 
 ### Open source release engineering (spans M0–M5)

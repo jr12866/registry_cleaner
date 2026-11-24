@@ -28,4 +28,12 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!--
+    The rule fixtures. Each rule ships a "must find" tree and a "must not find" tree;
+    see CONTRIBUTING.md.
+  -->
+  <ItemGroup>
+    <None Include="Fixtures\**\*.reg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

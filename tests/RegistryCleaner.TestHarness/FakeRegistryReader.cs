@@ -57,6 +57,11 @@ public sealed class FakeRegistryReader : IRegistryReader
         var current = root;
         var built = string.Empty;
 
+        // The hive root always exists in a real registry, so it is registered even
+        // before any key is added. A rule that walks the root — the reference index
+        // walks the whole class store — would otherwise see nothing.
+        _keys[BuildKey(hive, view, string.Empty)] = root;
+
         foreach (var segment in SplitPreservingCase(keyPath))
         {
             current = current.GetOrAddSubKey(segment);

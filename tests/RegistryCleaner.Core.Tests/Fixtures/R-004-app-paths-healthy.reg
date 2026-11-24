@@ -1,0 +1,6 @@
+; R-004 — a healthy App Paths entry. The program is still installed.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\northwind.exe]
+""="C:\\Program Files\\Northwind\\northwind.exe"
+"Path"="C:\\Program Files\\Northwind"

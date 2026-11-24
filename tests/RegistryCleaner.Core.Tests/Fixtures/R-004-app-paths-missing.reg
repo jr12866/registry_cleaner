@@ -1,0 +1,6 @@
+; R-004 — an App Paths entry whose program is gone. The whole key is residue.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\contoso.exe]
+""="C:\\Program Files\\Contoso\\contoso.exe"
+"Path"="C:\\Program Files\\Contoso"

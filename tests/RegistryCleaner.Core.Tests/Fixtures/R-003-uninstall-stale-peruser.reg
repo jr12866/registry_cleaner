@@ -1,0 +1,7 @@
+; R-003 — a stale per-user uninstall record.
+; @view=Registry64
+
+[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{7A2C1B44-6666-4A2B-9C3D-0123456789AB}]
+"DisplayName"="Contoso Per-User Widget"
+"InstallLocation"="C:\\Users\\joe\\AppData\\Local\\Contoso Widget\\"
+"UninstallString"="\"C:\\Users\\joe\\AppData\\Local\\Contoso Widget\\unins000.exe\""

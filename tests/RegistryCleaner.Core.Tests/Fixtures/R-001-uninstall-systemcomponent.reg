@@ -1,0 +1,9 @@
+; R-001 — a system component. SystemComponent = 1 marks a component of the OS or of
+; another product, so the key is skipped entirely even though its files are gone.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{7A2C1B44-3333-4A2B-9C3D-0123456789AB}]
+"DisplayName"="Contoso System Helper"
+"SystemComponent"=dword:00000001
+"InstallLocation"="C:\\Program Files\\Contoso\\Helper\\"
+"UninstallString"="\"C:\\Program Files\\Contoso\\Helper\\unins000.exe\""
