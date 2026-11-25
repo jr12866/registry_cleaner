@@ -47,7 +47,6 @@ public sealed class StaleStartupEntryRule : IRegistryRule
         "RunOnce",
         "RunOnceEx",
     ];
-
     /// <inheritdoc />
     public string Id => "R-012";
 
@@ -78,7 +77,7 @@ public sealed class StaleStartupEntryRule : IRegistryRule
 
                 var key = new RegistryLocation(
                     hive,
-                    $@"SOFTWARE\Microsoft\Windows\CurrentVersion\{startupKey}",
+                    $@"{StartupEntries.CurrentVersionPath}\{startupKey}",
                     null,
                     view);
 

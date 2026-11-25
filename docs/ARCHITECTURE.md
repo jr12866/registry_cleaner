@@ -295,10 +295,10 @@ class registrations and 6,654 in the 32-bit store):
 
 | Phase | Budget | Measured | Notes |
 |-------|--------|----------|-------|
-| Reference index | ≤ 12 s | **25.3 s** | Dominant cost — a full walk of both class stores |
-| Rule execution | ≤ 20 s | **8.5 s** | The rules are cheap; the file probes are cached by path |
+| Reference index | ≤ 12 s | **25.0 s** | Dominant cost — a full walk of both class stores |
+| Rule execution | ≤ 20 s | **3.6 s** | The rules are cheap; the file probes are cached by path |
 | Scoring | < 1 s | < 0.1 s | In-memory |
-| **Total** | **≤ 40 s** | **33.8 s** | `rc scan` on the reference machine, 12 rules |
+| **Total** | **≤ 40 s** | **28.6 s** | `rc scan` on the reference machine, 13 rules |
 
 The reference index is over its budget, and it was left there deliberately. The index
 is what makes an "orphan" claim provable, so it is walked in full; the alternatives

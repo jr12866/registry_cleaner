@@ -50,5 +50,6 @@ public static class RuleCatalog
         new BrokenShellExtensionRule(),        // R-010
         new BrokenContextMenuHandlerRule(),    // R-011
         new StaleStartupEntryRule(),           // R-012
+        new StaleStartupApprovedRule(),        // R-013
     ];
 }

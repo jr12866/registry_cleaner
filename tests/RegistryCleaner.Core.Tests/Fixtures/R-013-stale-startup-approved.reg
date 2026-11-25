@@ -1,0 +1,28 @@
+; R-013 — the startup approval records.
+;
+; The approval tree of the per-user hive: one record approves an entry that is
+; still there, and one approves an entry that is gone.
+; @view=Registry64
+
+[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Run]
+"Contoso Updater"="C:\\Program Files\\Contoso\\updater.exe"
+
+[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run]
+"Contoso Updater"=hex:02,00,00,00,00,00,00,00,00,00,00,00
+"Contoso Removed"=hex:03,00,00,00,00,00,00,00,00,00,00,00
+
+; The Startup folder approvals: one item is still there, one is gone.
+[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder]
+"Contoso Shortcut.lnk"=hex:02,00,00,00,00,00,00,00,00,00,00,00
+"Removed Shortcut.lnk"=hex:02,00,00,00,00,00,00,00,00,00,00,00
+
+; The machine-wide tree. "Run32" approves the 32-bit copy of the Run key, which
+; is a different set of entries.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32]
+"Contoso Agent"=hex:02,00,00,00,00,00,00,00,00,00,00,00
+"Contoso Old Agent"=hex:03,00,00,00,00,00,00,00,00,00,00,00
+
+; @view=Registry32
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run]
+"Contoso Agent"="C:\\Program Files\\Contoso\\agent.exe"

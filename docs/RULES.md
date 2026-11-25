@@ -272,11 +272,28 @@ Removing it is a clear improvement with no functional loss.
 ## R-013 — Stale StartupApproved entry
 
 **Location:** `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`,
-`Run32`, `StartupFolder`
+`Run32`, `StartupFolder`, and the same three under
+`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved`
 
-**Detection.** The value names are the startup entries that were enabled/disabled by the user. If
-the corresponding startup entry no longer exists (checked against R-012's inventory), this
-approval record is residue.
+**Detection.** Windows records the user's decision about every startup entry — enabled or
+disabled — under the entry's own name, in the `StartupApproved` key. The value data is a
+twelve-byte blob: a state byte and a timestamp. Only the name matters here.
+
+The rule checks each approval record against the startup entry it names. The mapping is
+the shape Windows actually uses:
+
+| Approval record | Approves |
+|---|---|
+| `StartupApproved\Run` | the Run key of the same hive and view |
+| `StartupApproved\Run32` | the Run key of the same hive in the *other* view — for the machine-wide tree, the `Wow6432Node` copy, which is a different set of entries |
+| `StartupApproved\StartupFolder` | a file in the Startup folder |
+
+If the entry is gone, the record approves nothing and is residue. An unknown category is
+left alone: there is no evidence to state about it.
+
+**Scope:** the specification lists only the per-user tree. The machine-wide tree holds the
+same kind of residue and is read as well — on the reference machine it holds four of the
+eight records the rule finds.
 
 **Why S2:** purely administrative metadata for an entry that no longer exists.
 
@@ -643,6 +660,18 @@ must expect.
 A ProgID may be versioned: `Contoso.Widget.Document` holds a `CurVer` value naming
 `Contoso.Widget.Document.1`, and the version holds the `CLSID` subkey. Reporting both
 the alias and the version reports the same residue twice, so the version is skipped.
+
+### The startup approval records name the entry, and the mapping is not obvious
+
+`StartupApproved\Run` approves the Run key of the same hive and view.
+`StartupApproved\Run32` approves the Run key of the same hive in the **other** view —
+for the machine-wide tree, the `Wow6432Node` copy, which holds a different set of
+entries. The mapping was confirmed against the live registry rather than assumed: all
+nine entries in the 64-bit machine-wide Run key appear in `StartupApproved\Run`, and all
+four entries in the 32-bit copy appear in `StartupApproved\Run32`.
+
+The per-user Run key is **not** redirected, so its 32-bit view is the same key. Reading
+the per-user approval tree in both views would report every record twice.
 
 ### The core has no file-content API
 
