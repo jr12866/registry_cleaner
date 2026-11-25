@@ -72,9 +72,18 @@ public sealed class ReferenceIndexBuilder
     /// The roots the builder walks by default.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The four definition containers are walked on their own so that the depth of the
     /// walk can be limited there: a CLSID's <c>InprocServer32</c> subtree holds file
     /// paths, not references, and walking it costs time for nothing.
+    /// </para>
+    /// <para>
+    /// Both class stores are walked — the 64-bit one and the 32-bit one. The two are
+    /// separate stores: a ProgID registered in the 32-bit store is referred to by the
+    /// extensions in that same store, and the 64-bit store says nothing about it. An
+    /// index that saw only one of them would report live registrations as orphans,
+    /// which is the one mistake this index exists to prevent.
+    /// </para>
     /// </remarks>
     public static IReadOnlyList<RootSpec> DefaultRoots { get; } =
     [
@@ -83,6 +92,11 @@ public sealed class ReferenceIndexBuilder
         new(new RegistryLocation(RegistryHive.HKEY_CLASSES_ROOT, "AppID", null, RegistryViewScope.Registry64), 2),
         new(new RegistryLocation(RegistryHive.HKEY_CLASSES_ROOT, "Interface", null, RegistryViewScope.Registry64), 2),
         new(new RegistryLocation(RegistryHive.HKEY_CLASSES_ROOT, string.Empty, null, RegistryViewScope.Registry64), int.MaxValue),
+        new(new RegistryLocation(RegistryHive.HKEY_CLASSES_ROOT, "CLSID", null, RegistryViewScope.Registry32), 2),
+        new(new RegistryLocation(RegistryHive.HKEY_CLASSES_ROOT, "TypeLib", null, RegistryViewScope.Registry32), 2),
+        new(new RegistryLocation(RegistryHive.HKEY_CLASSES_ROOT, "AppID", null, RegistryViewScope.Registry32), 2),
+        new(new RegistryLocation(RegistryHive.HKEY_CLASSES_ROOT, "Interface", null, RegistryViewScope.Registry32), 2),
+        new(new RegistryLocation(RegistryHive.HKEY_CLASSES_ROOT, string.Empty, null, RegistryViewScope.Registry32), int.MaxValue),
     ];
 
     /// <summary>

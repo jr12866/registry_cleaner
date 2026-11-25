@@ -12,25 +12,43 @@ namespace RegistryCleaner.Core.Rules;
 public static class RuleCatalog
 {
     /// <summary>
-    /// The rules shipped in this milestone.
+    /// Every rule the product knows about, including the opt-in ones.
     /// </summary>
-    public static IReadOnlyList<IRegistryRule> Create() =>
-    [
-        new StaleUninstallRecord64Rule(),      // R-001
-        new StaleUninstallRecord32Rule(),      // R-002
-        new StaleUninstallRecordPerUserRule(), // R-003
-        new BrokenAppPathRule(),              // R-004
-        new OrphanedClsidRule(),              // R-005
-    ];
+    public static IReadOnlyList<IRegistryRule> All { get; } = Create();
 
     /// <summary>
-    /// The shared, immutable rule list.
+    /// The rules that take part in a normal scan.
     /// </summary>
-    public static IReadOnlyList<IRegistryRule> Default { get; } = Create();
+    /// <remarks>
+    /// The opt-in rules are excluded here. They still appear in
+    /// <see cref="All"/>, in <c>rc rules</c>, and in <c>rc scan --rule R-0xx</c> —
+    /// asking for a rule by name is itself the opt-in.
+    /// </remarks>
+    public static IReadOnlyList<IRegistryRule> Default { get; } =
+        All.Where(rule => rule.IsEnabledByDefault).ToArray();
 
     /// <summary>
     /// Returns the rule with the given ID.
     /// </summary>
     public static IRegistryRule? Find(string id) =>
-        Default.FirstOrDefault(rule => string.Equals(rule.Id, id, StringComparison.OrdinalIgnoreCase));
+        All.FirstOrDefault(rule => string.Equals(rule.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The rules shipped in this milestone.
+    /// </summary>
+    private static IReadOnlyList<IRegistryRule> Create() =>
+    [
+        new StaleUninstallRecord64Rule(),      // R-001
+        new StaleUninstallRecord32Rule(),      // R-002
+        new StaleUninstallRecordPerUserRule(), // R-003
+        new BrokenAppPathRule(),               // R-004
+        new OrphanedClsidRule(),               // R-005
+        new OrphanedProgIdRule(),              // R-006
+        new OrphanedTypeLibRule(),             // R-007
+        new OrphanedAppIdRule(),               // R-008
+        new BrokenBrowserHelperObjectRule(),   // R-009
+        new BrokenShellExtensionRule(),        // R-010
+        new BrokenContextMenuHandlerRule(),    // R-011
+        new StaleStartupEntryRule(),           // R-012
+    ];
 }

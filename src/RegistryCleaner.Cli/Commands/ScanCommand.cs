@@ -137,8 +137,9 @@ internal static class ScanCommand
 
             foreach (var id in ruleIds)
             {
-                var found = rules.FirstOrDefault(candidate =>
-                    string.Equals(candidate.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+                // Asking for a rule by name is itself the opt-in, so the search covers
+                // the whole catalog rather than only the rules that run by default.
+                var found = RuleCatalog.Find(id.Trim());
 
                 if (found is null)
                 {

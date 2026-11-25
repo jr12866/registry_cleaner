@@ -1,0 +1,10 @@
+; R-010 — a handler that is registered under its own class ID, with a description
+; rather than a class ID in its value. This is how a handler that is shared between
+; several hosts is registered.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\Directory\shellex\{15151515-1515-1515-1515-151515151515}]
+""="Shared handler"
+
+[HKEY_CLASSES_ROOT\CLSID\{15151515-1515-1515-1515-151515151515}\InprocServer32]
+""="C:\\Program Files\\Contoso\\shared.dll"

@@ -1,0 +1,35 @@
+; R-008 — the AppID grouping.
+;
+; A grouping is not the shape the documentation suggests: the classes that belong to
+; it are the class registrations whose own "AppID" value names it. The AppID key
+; itself holds the DCOM configuration.
+;
+; {8888...} groups a class whose implementation file is gone. {AAAA...} groups a
+; class that still works. {EEEE...} names a service that still exists. {FFFF...}
+; names a local server. Only the first is residue.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\AppID\{88888888-8888-8888-8888-888888888888}]
+
+[HKEY_CLASSES_ROOT\CLSID\{99999999-9999-9999-9999-999999999999}]
+"AppID"="{88888888-8888-8888-8888-888888888888}"
+
+[HKEY_CLASSES_ROOT\CLSID\{99999999-9999-9999-9999-999999999999}\InprocServer32]
+""="C:\\Program Files\\Contoso\\gone.dll"
+
+[HKEY_CLASSES_ROOT\AppID\{AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA}]
+
+[HKEY_CLASSES_ROOT\CLSID\{BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB}]
+"AppID"="{AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA}"
+
+[HKEY_CLASSES_ROOT\CLSID\{BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB}\InprocServer32]
+""="C:\\Program Files\\Contoso\\contoso.dll"
+
+[HKEY_CLASSES_ROOT\AppID\{EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE}]
+"Service"="ContosoService"
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\ContosoService]
+"DisplayName"="Contoso Service"
+
+[HKEY_CLASSES_ROOT\AppID\{FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF}]
+""="ContosoServer"

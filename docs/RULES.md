@@ -23,7 +23,7 @@ score per the conditions in `SAFETY.md` §3.
 | R-003 | Stale uninstall record — per-user | A | S2 | 95 | M1 |
 | R-004 | Broken App Paths entry | A | S2 | 95 | M1 |
 | R-005 | Orphaned CLSID registration | B | S3 | 85 | M1 |
-| R-006 | Orphaned ProgID | B | S3 | 80 | M1 |
+| R-006 | Orphaned ProgID | B | S3 | 80 | M2 |
 | R-007 | Orphaned TypeLib | A | S3 | 85 | M2 |
 | R-008 | Orphaned AppID grouping | B | S4 | 75 | M2 |
 | R-009 | Broken Browser Helper Object | A + B | S2 | 90 | M2 |
@@ -171,14 +171,30 @@ exist; no CLSID references this TypeLib.`
 
 **Location:** `HKCR\AppID\*`
 
-**Detection.** An `AppID` is a grouping of `CLSID`s that must be registered/unregistered together
-(`HKCR\AppID\{guid}\CLSID` subkeys). An `AppID` is orphaned when it has no `CLSID` subkeys, or all
-of its `CLSID` subkeys point to `CLSID`s that no longer exist, and it is not referenced by a
-service or by a running application.
+**Detection.** The grouping is not shaped the way the documentation suggests. On a live
+machine the classes do not live under the AppID key at all: they are the class
+registrations whose own `AppID` value names the grouping. The AppID key itself holds
+the DCOM configuration — the permissions, the identity the classes run as, the
+surrogate that hosts them — and nothing else.
+
+An `AppID` is orphaned when:
+- no class registration names it, or the only classes that named it are dead — their
+  implementation file is gone,
+- no key anywhere in the class store references it,
+- it names no local server (its default value is empty),
+- it is not an alias for another grouping (no `AppID` value),
+- and it names no service that still exists (the `Service`, `ServiceParameters`,
+  `LocalService` or `LocalSystem` value does not name an installed service).
 
 **Why S4:** `AppID`s are referenced by service registration and by DCOM launch permissions.
 Removing a live one breaks service startup in ways that surface as a hung service, not an obvious
 error. Typed confirmation required.
+
+**Scope:** only groupings whose name is a GUID are examined. An AppID may also be named
+after an executable — `Acrobat.exe`, `audiodg.exe` — which is the DCOM local-server
+form. Those names are bare file names that the system resolves through its own search
+path, so there is nothing on disk that can be probed, and several of them belong to
+Windows itself. They are left alone.
 
 ---
 
@@ -201,8 +217,14 @@ clutter, and the underlying browser is unaffected by removing a registration who
 **Location:** `HKCR\*\shellex\*`, `HKCR\Directory\shellex\*`, `HKCR\Folder\shellex\*`,
 `HKCR\Drive\shellex\*`, `HKCR\AllFilesystemObjects\shellex\*`
 
-**Detection.** Each handler value is a `{GUID}` → resolve to `CLSID` → server path → probe. If the
-server DLL is missing and the `CLSID` is unreferenced elsewhere, the handler is dead.
+**Detection.** The registrations sit two levels down: `shellex` holds a category —
+`ContextMenuHandlers`, `PropertySheetHandlers`, `CopyHookHandlers`, `DragDropHandlers` —
+and the category holds the handlers. A handler names its class either in its default
+value, or — when it is a handler shared between several hosts — by being named after
+its own class ID, with a description in its value instead.
+
+Resolve the class → server path → probe. If the server DLL is missing and the class is
+unreferenced elsewhere, the handler is dead.
 
 **Why S3:** Explorer enumerates shell extensions at folder view time. A broken handler usually
 causes a silent no-op, but some are referenced by applications that call them directly.
@@ -213,7 +235,9 @@ causes a silent no-op, but some are referenced by applications that call them di
 
 **Location:** `HKCR\*\shellex\ContextMenuHandlers\*`, `HKCR\Directory\Background\shellex\ContextMenuHandlers\*`
 
-**Detection.** Same as R-010.
+**Detection.** Same as R-010. The context menu handlers are read directly by this rule
+rather than through R-010, so that one broken handler is reported once rather than
+twice.
 
 **Why S3:** same reasoning as R-010, with the added nuance that a missing context menu handler is
 a very common cause of "right-click is slow" — a genuinely useful finding for the user.
@@ -232,6 +256,10 @@ executable. Missing → stale.
 **Extra guard:** if the path is on a network drive → cap confidence at 69 (the share may simply be
 disconnected). If the command references a `.bat`/`.cmd` wrapper whose target script is missing,
 also check the script's contents for a nested path.
+
+> **Deferred to M3.** The nested-script check needs to read the contents of a file, and the
+> core has no file-content API — `IFileSystemProbe` answers only "is it there". The check is
+> left out rather than approximated, and it is not yet covered by a rule.
 
 **Evidence:** `Startup entry 'Contoso Updater' runs 'C:\Program Files\Contoso\updater.exe',
 which does not exist.`
@@ -520,4 +548,107 @@ A GUID registered in both the 64-bit and the 32-bit view is one entry in the ind
 That means a reference found in either view marks the GUID as referenced in both. The
 effect is to *suppress* a finding that might otherwise be reported, never to invent
 one — the safe direction.
+
+---
+
+## Implementation notes — M2
+
+These are the things the M2 implementation learned that the descriptions above do not
+say. They are recorded here because they will otherwise be rediscovered the hard way.
+
+### The class store is two stores, and an index that sees only one of them is unsound
+
+`HKCR` is the union of `HKLM\SOFTWARE\Classes` and `HKCU\Software\Classes` — in the
+64-bit view. The 32-bit view is a *separate* class store, under the `Wow6432Node`
+subkey of each. A ProgID in the 32-bit store is referred to by the extensions in that
+same store, and the 64-bit store says nothing about it.
+
+M1's index walked only the 64-bit store, which made every orphan claim made about the
+32-bit store unsound: a live registration could be reported as an orphan because the
+reference that keeps it alive was in the store the index never read. The index now
+walks both, at a cost of about five seconds — 22.3 s → 27.3 s for a whole scan. That
+is the price of a claim that is true.
+
+### A registration that points at a class is itself a reference to that class
+
+Every question of the form "does anything still use this class?" has to exclude the
+registration under examination. A shell extension handler points at a class; if the
+handler counted as a reference, it would vouch for the very class it registers, and
+the rule would never report anything. `ReferenceIndex.IsReferenced` takes a filter for
+exactly this.
+
+### A class registration that exists is not a class that works
+
+`HKCR\CLSID\{X}` may exist while the file that implements it is gone. "The key is
+there" is not "the class loads". A rule that treats the existence of the key as proof
+of life will call every uninstalled COM class alive — which is the majority of them.
+
+The converse also holds: a class with no server of its own may be a managed class, and
+a class whose server cannot be reached may be on a drive that is not plugged in.
+Neither may be reported.
+
+### An AppID grouping is not where the documentation says it is
+
+The specification for R-008 says the grouped classes live under
+`HKCR\AppID\{guid}\CLSID`. On the reference machine they do not: **no AppID key has a
+`CLSID` subkey**, and the only subkey any of them has is `Version`. The classes are
+the class registrations whose own `AppID` value names the grouping — 1,038 of them.
+The AppID key itself holds the DCOM configuration: `AccessPermission`,
+`LaunchPermission`, `RunAs`, `LocalService`, `DllSurrogate`, and the default value,
+which names the local server.
+
+The first implementation followed the specification and reported **578** AppIDs as
+orphaned on the reference machine — 694 of the 695 AppID keys, including the Windows
+shell's own automation service. Reading the registry first would have prevented that.
+
+### A shell extension handler sits two levels down
+
+`HKCR\*\shellex` does not hold handlers. It holds *categories* —
+`ContextMenuHandlers`, `PropertySheetHandlers`, `CopyHookHandlers` — and the category
+holds the handlers. The first implementation read the categories and found nothing
+at all.
+
+A handler names its class in one of two ways: in its default value, or — when it is
+shared between several hosts — by being named after its own class ID, with a
+description in its value instead. The taskbar's pin-to-taskbar handler is registered
+as `{90AA3A4E-1CBA-4233-B8BB-535773D48449}` with the value "Taskband Pin".
+
+### A class lives in one store or the other
+
+A ProgID in the 64-bit store may name a class that is registered in the 32-bit store. A
+32-bit component registers its class in the 32-bit store and its ProgID in the shared
+one — on the reference machine, `IBMXML.XMLHttpRequest` points at a class whose
+implementation file is Epson's `xerces-com.dll`, installed and working.
+
+Reporting that ProgID as an orphan would call a component that is installed residue,
+so a class is looked for in **both** stores. It is gone only when it is registered in
+neither, and dead only when the file that implements it is missing in every store it
+is registered in. The same rule applies to the shell handlers.
+
+### A dead class and its ProgID keep each other alive
+
+A ProgID points at a class, and the class may declare the ProgID as its own name.
+When the class's file is gone, R-005 sees the ProgID's reference to the class and
+stays quiet; R-006 sees the class's declaration of the ProgID and stays quiet. Both
+rules are correct, and the residue survives both of them.
+
+The rules resolve this by asking whether the class still *works*, not whether it
+exists: a ProgID whose class is dead is reported even though a dead class declares
+it. The class itself is then reported on the next pass, once the ProgID is gone.
+Removal therefore takes two passes over such a pair, which the apply stage in M3
+must expect.
+
+### A versioned ProgID is an implementation, not an alias
+
+A ProgID may be versioned: `Contoso.Widget.Document` holds a `CurVer` value naming
+`Contoso.Widget.Document.1`, and the version holds the `CLSID` subkey. Reporting both
+the alias and the version reports the same residue twice, so the version is skipped.
+
+### The core has no file-content API
+
+`IFileSystemProbe` answers one question — is this path there — and that is all it
+answers. The R-012 check for a `.bat` wrapper that calls a missing script needs to
+read the script, so it was deferred rather than approximated. Anything that reads file
+contents needs a new abstraction in the core, and a rule must never read the disk
+itself.
 

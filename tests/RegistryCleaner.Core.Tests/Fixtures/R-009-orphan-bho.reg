@@ -1,0 +1,9 @@
+; R-009 — a Browser Helper Object whose class is gone.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects\{CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC}]
+"Description"="Contoso Browser Helper"
+"Clsid"="{DDDDDDDD-DDDD-DDDD-DDDD-DDDDDDDDDDDD}"
+
+[HKEY_CLASSES_ROOT\CLSID\{DDDDDDDD-DDDD-DDDD-DDDD-DDDDDDDDDDDD}\InprocServer32]
+""="C:\\Program Files\\Contoso\\bho.dll"

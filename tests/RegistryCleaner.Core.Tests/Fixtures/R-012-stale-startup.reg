@@ -1,0 +1,10 @@
+; R-012 — a startup entry that runs a program that is gone, and one that still
+; works.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run]
+"Contoso Updater"="C:\\Program Files\\Contoso\\updater.exe"
+"Contoso Launcher"="C:\\Program Files\\Contoso\\launcher.exe /silent"
+
+[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Run]
+"Contoso Tray"="\"C:\\Program Files\\Contoso\\tray.exe\""

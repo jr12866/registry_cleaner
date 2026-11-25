@@ -110,7 +110,30 @@ public sealed class ReferenceIndex
     /// to it is mentioned somewhere. The second case is what stops a shared COM object
     /// from being reported as an orphan.
     /// </remarks>
-    public bool IsReferenced(string guid)
+    public bool IsReferenced(string guid) => IsReferenced(guid, null);
+
+    /// <summary>
+    /// Returns whether anything references the GUID, ignoring the references the
+    /// caller excludes.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A registration that points at a class is itself a reference to that class. When
+    /// a rule asks "is anything still using this class?", the registration under
+    /// examination must not answer the question on its own — otherwise every handler
+    /// would vouch for the class it registers.
+    /// </para>
+    /// <para>
+    /// The filter is applied to both kinds of reference: the direct GUID mentions and
+    /// the ProgID-mediated ones.
+    /// </para>
+    /// </remarks>
+    /// <param name="guid">The GUID to look for.</param>
+    /// <param name="include">
+    /// A filter over the referencing locations. A location that the filter rejects is
+    /// ignored. When <see langword="null"/>, every reference counts.
+    /// </param>
+    public bool IsReferenced(string guid, Func<RegistryLocation, bool>? include)
     {
         if (guid is null)
         {
@@ -119,9 +142,12 @@ public sealed class ReferenceIndex
 
         var normalized = Normalize(guid);
 
-        if (_guidReferences.ContainsKey(normalized))
+        foreach (var location in GetReferences(normalized))
         {
-            return true;
+            if (include is null || include(location))
+            {
+                return true;
+            }
         }
 
         if (!_progIdsByClsid.TryGetValue(normalized, out var progIds))
@@ -131,12 +157,16 @@ public sealed class ReferenceIndex
 
         foreach (var progId in progIds)
         {
-            if (_clsidByProgId.ContainsKey(progId))
+            if (!_clsidByProgId.ContainsKey(progId))
             {
-                // The ProgID maps to this CLSID; if the ProgID itself is referenced
-                // anywhere, the CLSID is referenced too.
-                var progIdReferences = GetProgIdReferences(progId);
-                if (progIdReferences.Count > 0)
+                continue;
+            }
+
+            // The ProgID maps to this CLSID; if the ProgID itself is referenced
+            // anywhere, the CLSID is referenced too.
+            foreach (var location in GetProgIdReferences(progId))
+            {
+                if (include is null || include(location))
                 {
                     return true;
                 }

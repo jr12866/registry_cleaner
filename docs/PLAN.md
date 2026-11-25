@@ -180,7 +180,7 @@ Estimates assume one developer with AI assistance and a Windows 11 test machine.
 |-----------|----------|----------|--------|
 | **M0 — Foundation** | Solution scaffold (`Core`, `Cli`, `Gui`, `Core.Tests`, `TestHarness`), CI, `IRegistryReader` abstraction + in-memory fake, protected-path guard with tests, decision log frozen | 1 day | ✅ **Complete** |
 | **M1 — Read + first rules** | Real registry provider with caching and dual-view support, reference index, CLI `scan` with table + JSON output, rules R-001…R-005 | 2 days | ✅ **Complete** |
-| **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | Next |
+| **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | **In progress** — R-006 … R-012 and the scoring stage are done |
 | **M3 — Apply + restore** | Backup writer (`.reg` + manifest), verification, journal, apply engine, `restore` command, round-trip fixture test | 3 days | — |
 | **M4 — WPF GUI** | Scan → filter → review → select → clean → undo flow, detail pane, confirmation dialogs, elevation handling | 3 days | — |
 | **M5 — Hardening + ship** | Test coverage, performance pass on large hives, single-file publish profiles, installer/bundle, user documentation | 2 days | — |
@@ -216,6 +216,17 @@ product is valuable well before the schedule ends.
 The 253 findings are genuine residue: 247 of them are Edge and Chrome updater
 registrations whose versioned folders were deleted by an update, and the rest are
 empty class registrations and a handful of uninstalled applications.
+
+### What M2 has delivered so far
+
+| Item | Detail |
+|------|--------|
+| Rules | R-006 … R-012: orphaned ProgID, orphaned TypeLib, orphaned AppID grouping, broken browser helper object, broken shell extension handler, broken context menu handler, stale startup entry — each with a "must find" and a "must not find" fixture |
+| Shared logic | `ComServerResolver` (which file implements a class), `ComClassInspector` (whether a class still works), `RuleSupport.IsReferencedOutside` (a registration does not vouch for itself) |
+| Scoring | `RiskTierer` implemented and wired into the scanner; `ConfidenceScorer` covered by tests |
+| Reference index | Now walks **both** class stores. The 32-bit store holds 6,654 class registrations of its own, and an index that read only the 64-bit store made every orphan claim about the 32-bit store unsound |
+| Tests | **157 passing** (121 from M1, 36 new) |
+| Measured | A live scan of the reference machine: **31.8 s**, 275 findings — 253 from M1, plus 19 orphaned ProgIDs, 2 orphaned AppID groupings and 1 stale uninstall record |
 
 
 

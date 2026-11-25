@@ -1,0 +1,11 @@
+; R-006 — a ProgID whose class is registered and installed. It is a live
+; registration, however quiet it looks: an application may call
+; CreateObject("Contoso.Live.Document") without ever writing the name into the
+; registry.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\Contoso.Live.Document\CLSID]
+""="{22222222-2222-2222-2222-222222222222}"
+
+[HKEY_CLASSES_ROOT\CLSID\{22222222-2222-2222-2222-222222222222}\InprocServer32]
+""="C:\\Program Files\\Contoso\\contoso.dll"

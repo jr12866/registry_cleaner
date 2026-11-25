@@ -1,0 +1,11 @@
+; R-007 — a TypeLib that a class refers to, which is therefore still in use.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\TypeLib\{66666666-6666-6666-6666-666666666666}\1.0\0\win32]
+""="C:\\Program Files\\Contoso\\referenced.tlb"
+
+[HKEY_CLASSES_ROOT\CLSID\{77777777-7777-7777-7777-777777777777}]
+"TypeLib"="{66666666-6666-6666-6666-666666666666}"
+
+[HKEY_CLASSES_ROOT\CLSID\{77777777-7777-7777-7777-777777777777}\InprocServer32]
+""="C:\\Program Files\\Contoso\\contoso.dll"

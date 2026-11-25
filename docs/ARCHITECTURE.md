@@ -256,7 +256,8 @@ missing — this is the mechanism that prevents the classic network-drive false 
                                  ▼
  ┌──────────────────────────────────────────────────────────────────┐
  │ 2. ReferenceIndex                                               │
- │    Walks HKCR + HKLM\SOFTWARE\Classes + HKCU\Software\Classes  │
+ │    Walks both class stores — HKLM\SOFTWARE\Classes and           │
+ │    HKCU\Software\Classes, in the 64-bit and the 32-bit view      │
  │    Records every GUID reference and its referencing location     │
  │    (extension → ProgID → CLSID → server, TypeLib, AppID, …)      │
  └───────────────────────────────┬──────────────────────────────────┘
@@ -294,10 +295,10 @@ class registrations and 6,654 in the 32-bit store):
 
 | Phase | Budget | Measured | Notes |
 |-------|--------|----------|-------|
-| Reference index | ≤ 12 s | **20.4 s** | Dominant cost — a full walk of the class store |
-| Rule execution | ≤ 20 s | **1.9 s** | The rules are cheap; the file probes are cached by path |
+| Reference index | ≤ 12 s | **25.3 s** | Dominant cost — a full walk of both class stores |
+| Rule execution | ≤ 20 s | **8.5 s** | The rules are cheap; the file probes are cached by path |
 | Scoring | < 1 s | < 0.1 s | In-memory |
-| **Total** | **≤ 40 s** | **22.1 s** | `rc scan` on the reference machine |
+| **Total** | **≤ 40 s** | **33.8 s** | `rc scan` on the reference machine, 12 rules |
 
 The reference index is over its budget, and it was left there deliberately. The index
 is what makes an "orphan" claim provable, so it is walked in full; the alternatives
@@ -305,8 +306,8 @@ are a lazy index, which costs a second pass, and a shallower walk, which risks m
 a reference and reporting a live registration as an orphan. The total is still well
 inside the 40 s the product promises.
 
-Two things dominate the index build, and both were found by measurement rather than by
-guessing:
+Three things dominate the index build, and all were found by measurement rather than
+by guessing:
 
 - **Opening every key by its full path.** The reader opens each key relative to its
   parent — one registry operation instead of one per path segment — through
@@ -317,6 +318,10 @@ guessing:
   winning for values that exist in both. The reader merges the two deliberately rather
   than going through `Registry.ClassesRoot`, whose view handling does not do what the
   32-bit store needs.
+- **Both class stores.** The 32-bit class store holds 6,654 class registrations of its
+  own, and a reference in it says nothing about the 64-bit store — and the other way
+  round. An index that read only the 64-bit store made every orphan claim about the
+  32-bit store unsound. Walking both costs about 5 s.
 
 If the full index proves too slow on large machines, the fallback is a **lazy reference index**:
 build the index only for GUIDs that candidate rules actually produce, on demand, then cache. This

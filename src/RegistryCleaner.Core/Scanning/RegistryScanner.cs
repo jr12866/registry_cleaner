@@ -20,7 +20,9 @@ namespace RegistryCleaner.Core.Scanning;
 /// <para>
 /// The safety guard is applied here, centrally, to every finding the rules produce.
 /// A rule cannot opt out of it: there is no way for a rule to mark its own finding as
-/// exempt (ADR-008).
+/// exempt (ADR-008). The risk tierer runs after it and adjusts the tier for the
+/// context a rule cannot see on its own — where the target sits in the registry, and
+/// how good the evidence is. Like the guard, it may only ever raise a tier.
 /// </para>
 /// </remarks>
 public sealed class RegistryScanner
@@ -28,6 +30,7 @@ public sealed class RegistryScanner
     private readonly IRegistryReader _reader;
     private readonly IFileSystemProbe _fileSystem;
     private readonly ProtectedPathGuard _guard;
+    private readonly RiskTierer _tierer;
     private readonly IScanLogger _logger;
 
     /// <summary>
@@ -37,11 +40,13 @@ public sealed class RegistryScanner
         IRegistryReader reader,
         IFileSystemProbe fileSystem,
         ProtectedPathGuard? guard = null,
-        IScanLogger? logger = null)
+        IScanLogger? logger = null,
+        RiskTierer? tierer = null)
     {
         _reader = reader;
         _fileSystem = fileSystem;
         _guard = guard ?? new ProtectedPathGuard();
+        _tierer = tierer ?? new RiskTierer();
         _logger = logger ?? NullScanLogger.Instance;
     }
 
@@ -85,6 +90,7 @@ public sealed class RegistryScanner
 
         var findings = collected
             .Select(finding => _guard.Evaluate(finding))
+            .Select(finding => _tierer.Evaluate(finding))
             .OrderBy(finding => finding.Risk)
             .ThenByDescending(finding => finding.EstimatedBytes)
             .ThenBy(finding => finding.RuleId, StringComparer.Ordinal)

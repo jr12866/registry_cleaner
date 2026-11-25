@@ -72,7 +72,16 @@ public static class ExecutablePath
             return null;
         }
 
-        if (path.IndexOfAny(['\\', '/']) < 0)
+        // A bare name has no directory part, so there is nothing on disk to probe:
+        // the shell resolves it through its own search path.
+        //
+        // Only the first component of an unquoted command line can be the
+        // executable; the rest are arguments. "msiexec /x{…}" names a bare
+        // executable, and treating the whole line as a path turns a live
+        // registration into a missing file.
+        var executable = path.Split([' ', '\t'], 2)[0];
+
+        if (executable.IndexOfAny(['\\', '/']) < 0)
         {
             isBareName = true;
         }

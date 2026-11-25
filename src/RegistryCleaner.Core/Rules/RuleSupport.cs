@@ -1,4 +1,5 @@
 using RegistryCleaner.Core.Registry;
+using RegistryCleaner.Core.Safety.PathNormalization;
 
 namespace RegistryCleaner.Core.Rules;
 
@@ -53,9 +54,23 @@ public static class RuleSupport
             return new ProbeOutcome(FileProbeResult.Unverifiable, rawPath.Trim(), true);
         }
 
-        resolved = ViewEnvironment.RewriteSystem32For32Bit(resolved, view);
+        var rewritten = ViewEnvironment.RewriteSystem32For32Bit(resolved, view);
+        var result = context.FileSystem.Probe(rewritten);
 
-        return new ProbeOutcome(context.FileSystem.Probe(resolved), resolved, false);
+        if (result == FileProbeResult.Missing &&
+            !string.Equals(rewritten, resolved, StringComparison.OrdinalIgnoreCase))
+        {
+            // A path written into the registry may name the real System32 even when
+            // it was read from the 32-bit view — a 64-bit printer driver lives
+            // there, under a directory that says "x64". If the file is there under
+            // its own name, it is there, and nothing is missing.
+            if (context.FileSystem.Probe(resolved) == FileProbeResult.Exists)
+            {
+                return new ProbeOutcome(FileProbeResult.Exists, resolved, false);
+            }
+        }
+
+        return new ProbeOutcome(result, rewritten, false);
     }
 
     /// <summary>
@@ -90,6 +105,90 @@ public static class RuleSupport
             uint u => unchecked((int)u),
             _ => null,
         };
+    }
+
+    /// <summary>
+    /// Returns whether a name is a GUID, in any of the forms the registry uses.
+    /// </summary>
+    /// <remarks>
+    /// The registry writes GUIDs braced in key names (<c>CLSID\{…}</c>) and unbraced in
+    /// values that name one (<c>InprocServer32</c> pointing at a class). Both forms
+    /// parse.
+    /// </remarks>
+    public static bool IsGuidName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && Guid.TryParse(name.Trim(), out _);
+
+    /// <summary>
+    /// Parses a GUID out of a registry value.
+    /// </summary>
+    /// <param name="text">The raw value.</param>
+    /// <param name="guid">The parsed GUID.</param>
+    /// <returns>Whether the value held a GUID.</returns>
+    public static bool TryGetGuid(string? text, out Guid guid)
+    {
+        guid = Guid.Empty;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var trimmed = text.Trim();
+
+        // Some values hold a GUID with trailing data — a command line, for instance.
+        // The GUID is the first braced or bare token in the value.
+        var close = trimmed.IndexOf('}');
+        if (trimmed.StartsWith('{') && close > 0)
+        {
+            trimmed = trimmed[..(close + 1)];
+        }
+        else
+        {
+            var space = trimmed.IndexOfAny([' ', '\t']);
+            if (space > 0)
+            {
+                trimmed = trimmed[..space];
+            }
+        }
+
+        return Guid.TryParse(trimmed, out guid);
+    }
+
+    /// <summary>
+    /// Returns whether anything outside the given keys references the GUID.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A registration that points at a class is itself a reference to that class, so
+    /// asking "does anything still use this class?" has to exclude the registration
+    /// under examination. Otherwise a dead shell extension would vouch for the very
+    /// class it registers, and the rule would never report it.
+    /// </para>
+    /// <para>
+    /// The excluded paths are compared canonically, so case and separator differences
+    /// do not matter.
+    /// </para>
+    /// </remarks>
+    /// <param name="context">The scan context.</param>
+    /// <param name="guid">The GUID to look for.</param>
+    /// <param name="ignoredKeyPaths">
+    /// The key paths whose references do not count.
+    /// </param>
+    public static bool IsReferencedOutside(ScanContext context, string guid, params string[] ignoredKeyPaths)
+    {
+        var ignored = ignoredKeyPaths
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(RegistryPathNormalizer.Normalize)
+            .Where(path => path.Length > 0)
+            .ToArray();
+
+        if (ignored.Length == 0)
+        {
+            return context.References.IsReferenced(guid);
+        }
+
+        return context.References.IsReferenced(guid, location =>
+            !ignored.Any(path => RegistryPathNormalizer.IsUnder(location.KeyPath, path)));
     }
 
     /// <summary>

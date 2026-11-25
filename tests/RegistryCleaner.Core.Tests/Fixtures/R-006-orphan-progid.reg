@@ -1,0 +1,8 @@
+; R-006 — a ProgID whose class is gone.
+;
+; Contoso.Orphan.Document names a class that was never registered. Nothing in the
+; class store mentions the ProgID, so it is residue of an uninstalled program.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\Contoso.Orphan.Document\CLSID]
+""="{11111111-1111-1111-1111-111111111111}"

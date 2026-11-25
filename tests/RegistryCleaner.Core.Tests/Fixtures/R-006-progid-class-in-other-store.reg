@@ -1,0 +1,14 @@
+; R-006 — a ProgID in the 64-bit store whose class is registered in the 32-bit
+; store. A 32-bit component registers its class in the 32-bit store and its ProgID
+; in the shared one, so the ProgID is a live registration and not residue.
+;
+; The view changes part way through the file.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\Contoso.CrossStore.Document\CLSID]
+""="{12121212-1212-1212-1212-121212121212}"
+
+; @view=Registry32
+
+[HKEY_CLASSES_ROOT\CLSID\{12121212-1212-1212-1212-121212121212}\InprocServer32]
+""="C:\\Program Files (x86)\\Contoso\\contoso.dll"

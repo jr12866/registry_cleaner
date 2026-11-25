@@ -1,0 +1,5 @@
+; R-007 — a TypeLib whose library file is gone.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\TypeLib\{44444444-4444-4444-4444-444444444444}\1.0\0\win32]
+""="C:\\Program Files\\Contoso\\orphan.tlb"

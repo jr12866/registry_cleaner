@@ -20,7 +20,7 @@ internal static class RulesCommand
         {
             var table = new ConsoleTable("ID", "RULE", "CATEGORY", "TIER", "CONF", "DESCRIPTION");
 
-            foreach (var rule in RuleCatalog.Default)
+            foreach (var rule in RuleCatalog.All)
             {
                 table.AddRow(
                     rule.Id,
@@ -33,7 +33,7 @@ internal static class RulesCommand
 
             table.Write(Console.Out);
             Console.WriteLine();
-            Console.WriteLine($"  {RuleCatalog.Default.Count} rules. Documentation: docs/RULES.md");
+            Console.WriteLine($"  {RuleCatalog.All.Count} rules. Documentation: docs/RULES.md");
             return 0;
         });
 

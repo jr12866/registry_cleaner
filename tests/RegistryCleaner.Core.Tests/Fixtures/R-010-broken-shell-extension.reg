@@ -1,0 +1,20 @@
+; R-010 and R-011 — a broken shell extension handler and a broken context menu
+; handler.
+;
+; The registrations sit two levels down: "shellex" holds a category, and the
+; category holds the handlers. R-010 reads every category but the context menu
+; one; R-011 reads the context menu one directly, so that a broken handler is
+; reported once rather than twice.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\*\shellex\PropertySheetHandlers\{EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE}]
+""="{FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF}"
+
+[HKEY_CLASSES_ROOT\CLSID\{FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF}\InprocServer32]
+""="C:\\Program Files\\Contoso\\shell.dll"
+
+[HKEY_CLASSES_ROOT\*\shellex\ContextMenuHandlers\{12121212-1212-1212-1212-121212121212}]
+""="{13131313-1313-1313-1313-131313131313}"
+
+[HKEY_CLASSES_ROOT\CLSID\{13131313-1313-1313-1313-131313131313}\InprocServer32]
+""="C:\\Program Files\\Contoso\\menu.dll"

@@ -87,7 +87,7 @@ public sealed class OrphanedClsidRule : IRegistryRule
     /// </summary>
     private Finding? Evaluate(RegistryLocation key, string clsidName, ScanContext context)
     {
-        var server = ResolveServer(key, context);
+        var server = ComServerResolver.Resolve(context, key);
 
         if (server is null)
         {
@@ -169,112 +169,9 @@ public sealed class OrphanedClsidRule : IRegistryRule
     }
 
     /// <summary>
-    /// Resolves the server behind a class registration.
-    /// </summary>
-    /// <remarks>
-    /// The chain is followed in the order Windows uses: an in-process server first,
-    /// then a local server, then a <c>TreatAs</c> redirect, then a ProgID that names
-    /// another class.
-    /// </remarks>
-    private static ServerReference? ResolveServer(RegistryLocation key, ScanContext context)
-    {
-        var direct = ReadServerPath(key, "InprocServer32", context) ??
-                     ReadServerPath(key, "LocalServer32", context);
-
-        if (direct is not null)
-        {
-            return direct;
-        }
-
-        // TreatAs: this class stands in for another one.
-        var treatAs = RuleSupport.GetText(context, key, "TreatAs");
-        if (treatAs is not null && Guid.TryParse(treatAs, out var treatAsGuid))
-        {
-            var treatAsKey = new RegistryLocation(
-                RegistryHive.HKEY_CLASSES_ROOT,
-                $@"CLSID\{treatAsGuid:B}",
-                null,
-                key.View);
-
-            var redirected = ReadServerPath(treatAsKey, "InprocServer32", context) ??
-                             ReadServerPath(treatAsKey, "LocalServer32", context);
-
-            if (redirected is not null)
-            {
-                return new ServerReference(redirected.Path, $"TreatAs target InprocServer32");
-            }
-        }
-
-        // ProgID: this class is known under a name that points back at a class.
-        foreach (var valueName in new[] { "ProgID", "VersionIndependentProgID" })
-        {
-            var progId = RuleSupport.GetText(context, key, valueName);
-            if (progId is null)
-            {
-                continue;
-            }
-
-            var clsid = context.References.GetClsidForProgId(progId);
-            if (clsid is null || !Guid.TryParse(clsid, out var parsed))
-            {
-                continue;
-            }
-
-            var progIdKey = new RegistryLocation(
-                RegistryHive.HKEY_CLASSES_ROOT,
-                $@"CLSID\{parsed:B}",
-                null,
-                key.View);
-
-            var viaProgId = ReadServerPath(progIdKey, "InprocServer32", context) ??
-                            ReadServerPath(progIdKey, "LocalServer32", context);
-
-            if (viaProgId is not null)
-            {
-                return new ServerReference(viaProgId.Path, $"{valueName} target InprocServer32");
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Reads the default value of a server subkey.
-    /// </summary>
-    private static ServerReference? ReadServerPath(RegistryLocation key, string serverKeyName, ScanContext context)
-    {
-        var serverKey = key with { KeyPath = $"{key.KeyPath}\\{serverKeyName}" };
-
-        var value = context.Reader.GetValue(serverKey.WithValue(string.Empty));
-        if (value is null)
-        {
-            return null;
-        }
-
-        // Server paths are often quoted, and sometimes carry arguments.
-        var path = ExecutablePath.Extract(value.Value.AsString(), out var isBareName);
-
-        if (path is null || isBareName)
-        {
-            // A bare name is not a file path: the system resolves it through its own
-            // search path, so there is nothing on disk to probe and nothing to report.
-            return null;
-        }
-
-        return new ServerReference(path, serverKeyName);
-    }
-
-    /// <summary>
     /// Returns whether the registration holds nothing at all.
     /// </summary>
     private static bool IsEmpty(RegistryLocation key, ScanContext context) =>
         context.Reader.GetValueNames(key).Count == 0 &&
         context.Reader.GetSubKeyNames(key).Count == 0;
-
-    /// <summary>
-    /// The server behind a class registration.
-    /// </summary>
-    /// <param name="Path">The server file path.</param>
-    /// <param name="Kind">How the server was found, for the evidence string.</param>
-    private sealed record ServerReference(string Path, string Kind);
 }

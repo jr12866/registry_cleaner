@@ -1,0 +1,12 @@
+; R-006 — a ProgID whose class is gone, but which an extension names. The
+; extension is still using it, so it is not residue.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\Contoso.Referenced.Document\CLSID]
+""="{33333333-3333-3333-3333-333333333333}"
+
+[HKEY_CLASSES_ROOT\CLSID\{33333333-3333-3333-3333-333333333333}\InprocServer32]
+""="C:\\Program Files\\Contoso\\referenced.dll"
+
+[HKEY_CLASSES_ROOT\.contoso\OpenWithProgids]
+"Contoso.Referenced.Document"="Contoso.Referenced.Document"

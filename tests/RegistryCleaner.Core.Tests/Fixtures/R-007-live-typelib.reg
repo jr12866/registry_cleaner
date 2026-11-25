@@ -1,0 +1,5 @@
+; R-007 — a TypeLib whose library file is still installed.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\TypeLib\{55555555-5555-5555-5555-555555555555}\1.0\0\win32]
+""="C:\\Program Files\\Contoso\\live.tlb"

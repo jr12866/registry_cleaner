@@ -44,6 +44,22 @@ public interface IRegistryRule
     int ConfidenceBaseline { get; }
 
     /// <summary>
+    /// Whether the rule takes part in a normal scan.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Most rules do. A few are opt-in because their findings are either very noisy
+    /// or very expensive to produce, and a user has to ask for them by name
+    /// (<c>rc scan --rule R-022</c>) or with <c>--include-opt-in</c>.
+    /// </para>
+    /// <para>
+    /// An opt-in rule is still a first-class rule: it appears in the catalog, its
+    /// findings carry evidence, and the safety guard applies to it like any other.
+    /// </para>
+    /// </remarks>
+    bool IsEnabledByDefault => true;
+
+    /// <summary>
     /// Scans and yields findings.
     /// </summary>
     IEnumerable<Finding> Scan(ScanContext context);
