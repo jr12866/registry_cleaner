@@ -1,0 +1,45 @@
+; R-015 — the Windows Installer's component records.
+;
+; A component record lives in the class store. Its key name carries the packed code of
+; the product it belongs to, and the packed code of the component itself.
+; @view=Registry64
+
+; Its product is registered nowhere and no feature names it: residue of an install
+; that is gone.
+[HKEY_CLASSES_ROOT\Installer\Components\99E80CA9B0328E74D4C3B2A1F6E5B8A4]
+"ProductCode"="{9AC08E99-230B-47E8-9721-4577B7F124EA}"
+
+; Its product is still registered in the class store.
+[HKEY_CLASSES_ROOT\Installer\Components\55E3C1B7D4A8E2F4E5D4C3B2A7F6C9B4]
+"ProductCode"="{7B1C3E55-8A4D-4F2E-9C3B-2D6E5A0F1C88}"
+
+; Its product is still installed: the install database holds its record.
+[HKEY_CLASSES_ROOT\Installer\Components\71F9E2D4A3B685C4F6E5D4C3B8A7D0C4]
+"ProductCode"="{4D2E9F17-6B3A-4C58-8E1D-7A0C9B2F3E64}"
+
+; Its product is gone, but a remaining feature still names this component.
+[HKEY_CLASSES_ROOT\Installer\Components\B8A7F6E5D0C9F1E4A7F6E5D4C9B8E1D4]
+"ProductCode"="{5E6F7A8B-9C0D-4E1F-8A2B-3C4D5E6F7A80}"
+
+; Its product is registered for the current user.
+[HKEY_CLASSES_ROOT\Installer\Components\C0B9A8F6E2D103F4C1D0E9F7F3E21504]
+"ProductCode"="{6F8A9B0C-1D2E-4F30-A1B2-C3D4E5F60718}"
+
+; The key name is not a packed code, so the record cannot be judged.
+[HKEY_CLASSES_ROOT\Installer\Components\NotAComponentCode]
+"ProductCode"="{9AC08E99-230B-47E8-9721-4577B7F124EA}"
+
+; The product registration tree. One product is still registered here.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Installer\Products\55E3C1B7D4A8E2F4C9B3D2E6A5F0C188]
+"ProductName"="Contoso Widget Runtime"
+
+; The per-user product registration tree. One product is registered for the user.
+[HKEY_CURRENT_USER\Software\Classes\Installer\Products\C0B9A8F6E2D103F41A2B3C4D5E6F7081]
+"ProductName"="Contoso Personal Tool"
+
+; The install database. One product is still installed under the system account.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\71F9E2D4A3B685C4E8D1A7C0B9F2E346]
+"DisplayName"="Contoso Legacy Add-in"
+
+; A remaining feature still names one of the components.
+[HKEY_CLASSES_ROOT\Installer\Features\A7F6E5D4C9B8E1D4A1B2C3D4E5F60718]

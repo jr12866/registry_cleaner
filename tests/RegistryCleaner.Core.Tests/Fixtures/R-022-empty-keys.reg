@@ -1,0 +1,10 @@
+; R-022 — keys that hold something, and one that holds nothing.
+; @view=Registry64
+
+[HKEY_CURRENT_USER\Software\Contoso\Empty]
+
+[HKEY_CURRENT_USER\Software\Contoso\WithValue]
+"Setting"="1"
+
+[HKEY_CURRENT_USER\Software\Contoso\WithSubkey\Child]
+"Setting"="1"

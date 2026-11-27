@@ -1,0 +1,11 @@
+; R-021 — the bounded survey, over a registry that holds no oversized value.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Contoso\Cache]
+"SmallCache"="tiny"
+
+[HKEY_CURRENT_USER\Software\Contoso\Cache]
+"MediumCache"="small"
+
+[HKEY_CLASSES_ROOT\Contoso\Cache]
+"ClassCache"="also small"

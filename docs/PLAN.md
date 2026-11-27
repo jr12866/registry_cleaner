@@ -180,7 +180,7 @@ Estimates assume one developer with AI assistance and a Windows 11 test machine.
 |-----------|----------|----------|--------|
 | **M0 — Foundation** | Solution scaffold (`Core`, `Cli`, `Gui`, `Core.Tests`, `TestHarness`), CI, `IRegistryReader` abstraction + in-memory fake, protected-path guard with tests, decision log frozen | 1 day | ✅ **Complete** |
 | **M1 — Read + first rules** | Real registry provider with caching and dual-view support, reference index, CLI `scan` with table + JSON output, rules R-001…R-005 | 2 days | ✅ **Complete** |
-| **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | **In progress** — R-006 … R-012 and the scoring stage are done |
+| **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | ✅ **Complete** |
 | **M3 — Apply + restore** | Backup writer (`.reg` + manifest), verification, journal, apply engine, `restore` command, round-trip fixture test | 3 days | — |
 | **M4 — WPF GUI** | Scan → filter → review → select → clean → undo flow, detail pane, confirmation dialogs, elevation handling | 3 days | — |
 | **M5 — Hardening + ship** | Test coverage, performance pass on large hives, single-file publish profiles, installer/bundle, user documentation | 2 days | — |
@@ -217,16 +217,30 @@ The 253 findings are genuine residue: 247 of them are Edge and Chrome updater
 registrations whose versioned folders were deleted by an update, and the rest are
 empty class registrations and a handful of uninstalled applications.
 
-### What M2 has delivered so far
+### What M2 delivered
 
 | Item | Detail |
 |------|--------|
-| Rules | R-006 … R-013: orphaned ProgID, orphaned TypeLib, orphaned AppID grouping, broken browser helper object, broken shell extension handler, broken context menu handler, stale startup entry, stale StartupApproved entry — each with a "must find" and a "must not find" fixture |
-| Shared logic | `ComServerResolver` (which file implements a class), `ComClassInspector` (whether a class still works), `RuleSupport.IsReferencedOutside` (a registration does not vouch for itself), `StartupEntries` (where the startup entries live) |
+| Rules | R-006 … R-023: orphaned ProgID, orphaned TypeLib, orphaned AppID grouping, broken browser helper object, broken shell extension handler, broken context menu handler, stale startup entry, stale StartupApproved entry, orphaned Installer product record, orphaned Installer component record, stale font registration, stale printer registration, stale ODBC DSN, shell navigation residue, stale policy startup entry, large registry value, empty key, pending file operations — each with a "must find" and a "must not find" fixture |
+| Shared logic | `ComServerResolver` (which file implements a class), `ComClassInspector` (whether a class still works), `RuleSupport.IsReferencedOutside` (a registration does not vouch for itself), `StartupEntries` (where the startup entries live), `InstallerProducts` (where the installer products live, and whether one is still registered) |
 | Scoring | `RiskTierer` implemented and wired into the scanner; `ConfidenceScorer` covered by tests |
 | Reference index | Now walks **both** class stores. The 32-bit store holds 6,654 class registrations of its own, and an index that read only the 64-bit store made every orphan claim about the 32-bit store unsound |
-| Tests | **163 passing** (121 from M1, 42 new) |
-| Measured | A live scan of the reference machine: **28.6 s**, 283 findings — 253 from M1, plus 19 orphaned ProgIDs, 2 orphaned AppID groupings, 8 stale startup approval records and 1 stale uninstall record |
+| Reports | `rc export --out report.html` writes a self-contained HTML report — no stylesheet, no script, no network reference — and `rc export --out report.json` writes the same data as JSON |
+| Plan | `rc plan --out plan.json` writes the immutable list of selected targets, each with the state it had when it was reviewed, so that a later apply can refuse to act on anything that has changed |
+| Tests | **241 passing** (121 from M1, 120 new) |
+| Measured | A live scan of the reference machine: **29.0 s**, 297 findings over 21 rules — 253 orphaned CLSID registrations, 19 orphaned ProgIDs, 12 shell-history entries, 8 stale startup approval records, 3 stale ODBC DSNs and 2 orphaned AppID groupings |
+
+Two rules are **opt-in**, and asking for them by name is the opt-in: `R-022` (empty keys) is
+noise with a poor ratio, and `R-021` (large values) is an informational survey that costs about
+half a minute and reports nothing that can be removed. A normal scan does not pay for either.
+
+Three of the rules found the live registry disagrees with the specification, and the
+implementation follows the registry rather than the document: the print spooler registers
+drivers under `Print\Environments\…` and not under `Print\<driver>\Driver` (following the
+document reported all nine live printers as stale); ODBC drivers register in three different
+shapes, not the one the document names; and the installer's product record lives in the install
+database with its cached package, while the class store's copy of the same product carries no
+path at all. `docs/RULES.md` records each divergence under its rule.
 
 
 
@@ -302,9 +316,10 @@ uselessness. This project takes a clear position:
    release to distribute.
 2. **Installer vs. portable** — resolved by ADR-021: a **portable, self-contained EXE**, plus
    `winget` manifests for discovery. No installer.
-3. **Scope of the first release** — the plan implements S1–S4 rules and keeps S5 report-only. If
-   there is a specific stale category you have personally been bitten by, it should be prioritized
-   into M2.
+3. **Scope of the first release** — the whole catalog is now implemented: S1–S4 rules that can be
+   removed, and S5 rules that are reported only. If there is a specific stale category you have
+   personally been bitten by, it should be prioritized into a later milestone — and if a rule is
+   missing a category entirely, that is the thing to add first.
 4. **Git repository** — resolved. `C:\git\registry_cleaner` is now its own repository on branch
    `main`, initialized independently of the surrounding `C:\git` workspace. The parent directory
    still holds unrelated projects and no commits; it was left untouched.

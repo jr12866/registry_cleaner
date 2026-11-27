@@ -1,0 +1,6 @@
+; R-018 — a data source whose driver is not registered.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\ODBC\ODBC.INI\Contoso Warehouse]
+"Driver"="Contoso ODBC Driver"
+"Server"="sql.contoso.local"

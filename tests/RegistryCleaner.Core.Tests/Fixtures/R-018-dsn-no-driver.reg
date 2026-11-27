@@ -1,0 +1,6 @@
+; R-018 — a data source that names no driver. There is nothing to check it
+; against, so there is no evidence and no finding.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\ODBC\ODBC.INI\Contoso Ledger]
+"Server"="sql.contoso.local"

@@ -1,0 +1,9 @@
+; R-016 — fonts that belong to Windows itself.
+; The Windows font directory is never reported (docs/SAFETY.md §4.3), whether or
+; not the file is there. The first font names its file outright, the second names
+; it by bare name, which resolves into the same directory.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts]
+"Arial (TrueType)"="C:\\Windows\\Fonts\\arial.ttf"
+"Arial Bold (TrueType)"="arialbd.ttf"

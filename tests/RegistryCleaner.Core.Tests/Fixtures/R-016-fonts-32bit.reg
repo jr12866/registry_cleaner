@@ -1,0 +1,5 @@
+; R-016 — the same kind of registration, seen through the 32-bit view.
+; @view=Registry32
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts]
+"Contoso Serif (TrueType)"="C:\\Program Files\\Contoso\\Fonts\\contoso-serif.ttf"

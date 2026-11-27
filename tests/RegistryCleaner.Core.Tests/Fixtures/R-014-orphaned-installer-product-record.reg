@@ -1,0 +1,30 @@
+; R-014 — the Windows Installer's product records.
+;
+; The install database lives under the machine-wide hive, one folder per SID. It is
+; not redirected: it exists in the 64-bit view and is absent from the 32-bit one.
+; @view=Registry64
+
+; Its cached package is gone and the product registers itself nowhere, so the record
+; is residue. The class store holds a copy of the same product.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\99E80CA9B0328E74791254777B1F42AE\InstallProperties]
+"DisplayName"="Contoso Widget Suite"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-orphan.msi"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Installer\Products\99E80CA9B0328E74791254777B1F42AE]
+"ProductName"="Contoso Widget Suite"
+
+; Its cached package is still on disk, so the record describes an install that is
+; still there.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\55E3C1B7D4A8E2F4C9B3D2E6A5F0C188\InstallProperties]
+"DisplayName"="Contoso Widget Runtime"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-cached.msi"
+
+; Its cached package is gone, but the product registers itself in the machine-wide
+; uninstall tree: it is installed, and its record is still what repairs it.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\71F9E2D4A3B685C4E8D1A7C0B9F2E346\InstallProperties]
+"DisplayName"="Contoso Legacy Add-in"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-registered.msi"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{4D2E9F17-6B3A-4C58-8E1D-7A0C9B2F3E64}]
+"DisplayName"="Contoso Legacy Add-in"
+"WindowsInstaller"=dword:00000001

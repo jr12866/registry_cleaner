@@ -1,0 +1,13 @@
+; R-017 — a printer whose driver is registered where the spooler keeps its
+; driver registrations. The driver names its file by bare name, so there is
+; nothing on disk that can be probed.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Print\Printers\Contoso Laser 4000]
+"Name"="Contoso Laser 4000"
+"Printer Driver"="Contoso Laser Driver"
+"Port"="EP27A4C0:CONTOSO"
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Print\Environments\Windows x64\Drivers\Version-3\Contoso Laser Driver]
+"Driver"="CONTOSO.DLL"
+"Version"=dword:00000003

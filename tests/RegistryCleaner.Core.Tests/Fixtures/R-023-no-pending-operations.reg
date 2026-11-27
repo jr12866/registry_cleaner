@@ -1,0 +1,5 @@
+; R-023 — a session manager with no queued file operations in it.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager]
+"BootExecute"="cmd /c exit"

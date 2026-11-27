@@ -51,5 +51,15 @@ public static class RuleCatalog
         new BrokenContextMenuHandlerRule(),    // R-011
         new StaleStartupEntryRule(),           // R-012
         new StaleStartupApprovedRule(),        // R-013
+        new OrphanedInstallerProductRule(),    // R-014
+        new OrphanedInstallerComponentRule(),  // R-015
+        new StaleFontRegistrationRule(),        // R-016
+        new StalePrinterRegistrationRule(),     // R-017
+        new StaleOdbcDsnRule(),                 // R-018
+        new ShellNavigationResidueRule(),       // R-019
+        new StalePolicyStartupRule(),           // R-020
+        new LargeRegistryValueRule(),           // R-021
+        new EmptyKeyRule(),                     // R-022
+        new PendingFileOperationsRule(),        // R-023
     ];
 }

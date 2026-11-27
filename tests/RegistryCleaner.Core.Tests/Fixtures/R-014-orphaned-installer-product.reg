@@ -1,0 +1,119 @@
+; R-014 — the Windows Installer's product records.
+;
+; The install database lives under the machine-wide hive, one folder per SID. It is
+; not redirected: it exists in the 64-bit view and is absent from the 32-bit one.
+; @view=Registry64
+
+; Its cached package is gone and the product registers nowhere, so the record is
+; residue. The product is registered in the class store as well.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\11111111222233334444555555555510\InstallProperties]
+"DisplayName"="Contoso Widget Suite"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-orphan.msi"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Installer\Products\11111111222233334444555555555510]
+"ProductName"="Contoso Widget Suite"
+
+; Its cached package is gone, but the product registers itself in the 64-bit view of
+; the machine-wide uninstall tree: it is installed, and its record is still needed.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\11111111222233334444555555555520\InstallProperties]
+"DisplayName"="Contoso Widget Runtime"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-registered-64.msi"
+
+; Its cached package is gone, but the product registers itself only in the 32-bit
+; view of the machine-wide uninstall tree.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\11111111222233334444555555555530\InstallProperties]
+"DisplayName"="Contoso Legacy Add-in"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-registered-32.msi"
+
+; Its cached package is gone, but the product registers itself in the per-user
+; uninstall tree.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\11111111222233334444555555555540\InstallProperties]
+"DisplayName"="Contoso Per-user Add-in"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-registered-peruser.msi"
+
+; Its cached package cannot be reached: it may be on a share that is not mounted,
+; and that is not evidence of anything.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\11111111222233334444555555555550\InstallProperties]
+"DisplayName"="Contoso Widget Service"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-unreachable.msi"
+
+; A per-user product: its record lives under the user's own SID. Its cached package
+; is gone and nothing registers the product.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-21-1000-2000-3000-4000-500000000001\Products\11111111222233334444555555555560\InstallProperties]
+"DisplayName"="Contoso Personal Tool"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-peruser.msi"
+
+; Its cached package is gone and nothing registers the product. It has no class
+; store registration either.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\11111111222233334444555555555570\InstallProperties]
+"DisplayName"="Contoso Abandoned Component"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-unregistered.msi"
+
+; It names no package at all, so there is nothing to probe.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\11111111222233334444555555555580\InstallProperties]
+"DisplayName"="Contoso Widget Features"
+
+; The key name is not a product code, so the record cannot be judged.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\NotAProductCode\InstallProperties]
+"DisplayName"="Contoso Unknown Record"
+"LocalPackage"="C:\\Windows\\Installer\\not-a-product.msi"
+
+; Its cached package is there, and nothing registers the product — the package on
+; disk is the only thing keeping the record alive.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\11111111222233334444555555555590\InstallProperties]
+"DisplayName"="Contoso Widget Trial"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-cached.msi"
+
+; Its cached package is gone, but the product registers itself in an uninstall key
+; that is named with a bare GUID and says it belongs to the installer.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\22222222333344445555666666666610\InstallProperties]
+"DisplayName"="Contoso Bare Registered Tool"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-bare-registered.msi"
+
+; Its cached package is gone, and the only uninstall key that mentions its product
+; code is named with a bare GUID that does not say it belongs to the installer — so
+; the product registers itself nowhere.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\22222222333344445555666666666620\InstallProperties]
+"DisplayName"="Contoso Bare Unregistered Tool"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-bare-unregistered.msi"
+
+; Its cached package is gone, and the only uninstall record that mentions its
+; product code is a feature record of that product.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\22222222333344445555666666666630\InstallProperties]
+"DisplayName"="Contoso Feature Registered Tool"
+"LocalPackage"="C:\\Windows\\Installer\\contoso-feature-registered.msi"
+
+; The uninstall records. The machine-wide tree is redirected, so the 64-bit and the
+; 32-bit views hold different records.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{11111111-2222-3333-4444-555555555502}]
+"DisplayName"="Contoso Widget Runtime"
+"WindowsInstaller"=dword:00000001
+
+; A feature of a product gets an uninstall record of its own, under the product's
+; code.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22222222-3333-4444-5555-666666666603}_is1]
+"DisplayName"="Contoso Feature Registered Tool"
+
+; A key name that is a bare GUID is not the installer's form — unless the entry
+; says it belongs to the installer.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\22222222333344445555666666666601]
+"DisplayName"="Contoso Bare Registered Tool"
+"WindowsInstaller"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\22222222333344445555666666666602]
+"DisplayName"="Contoso Bare Unregistered Tool"
+
+; @view=Registry32
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{11111111-2222-3333-4444-555555555503}]
+"DisplayName"="Contoso Legacy Add-in"
+"WindowsInstaller"=dword:00000001
+
+; The per-user uninstall tree. It is not redirected, so one copy serves both views.
+; @view=Default
+
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\{11111111-2222-3333-4444-555555555504}]
+"DisplayName"="Contoso Per-user Add-in"
+"WindowsInstaller"=dword:00000001

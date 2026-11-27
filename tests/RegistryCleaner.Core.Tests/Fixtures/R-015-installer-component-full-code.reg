@@ -1,0 +1,16 @@
+; R-015 — a component record whose key name carries the whole packed product code.
+;
+; This is the longer shape: the whole packed product code, then the whole packed
+; component code. The rule reads both of them.
+; @view=Registry64
+
+[HKEY_CLASSES_ROOT\Installer\Components\99E80CA9B0328E74791254777B1F42AED4C3B2A1F6E5B8A4C9D0E1F2A3B4C5D6]
+"ProductCode"="{9AC08E99-230B-47E8-9721-4577B7F124EA}"
+
+; The product trees, all of them empty: nothing registers this product any more.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Installer\Products]
+[HKEY_CURRENT_USER\Software\Classes\Installer\Products]
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData]
+
+; The feature tree, empty as well: no remaining feature names this component.
+[HKEY_CLASSES_ROOT\Installer\Features]

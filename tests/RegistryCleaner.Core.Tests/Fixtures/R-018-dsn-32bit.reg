@@ -1,0 +1,11 @@
+; R-018 — a 32-bit data source. Its driver is registered in the 64-bit view
+; only, and the 32-bit driver manager cannot load that one.
+; @view=Registry32
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\ODBC\ODBC.INI\Contoso Legacy Warehouse]
+"Driver"="Contoso Legacy ODBC Driver"
+
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\ODBC\ODBCINST.INI\ODBC Drivers\Contoso Legacy ODBC Driver]
+"Setup"="C:\\Program Files\\Contoso\\legacy.dll"

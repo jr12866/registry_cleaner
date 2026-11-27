@@ -1,0 +1,24 @@
+; R-019 — the shell's navigation history.
+;
+; The entries point at files that are gone and at files that are still there. The
+; history is stored in three shapes: a plain path in a string value, a path inside a
+; binary MRU blob, and a ROT13-encoded path under UserAssist.
+; @view=Registry64
+
+[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths]
+"TypedPaths"="C:\\Users\\Joe\\Documents\\Gone.txt"
+"TypedPaths2"="C:\\Users\\Joe\\Documents\\Here.txt"
+
+[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\RunMRU]
+"a"="C:\\Users\\Joe\\Documents\\GoneRun.txt"
+""=hex:01,00,43,00,3a,00,5c,00,55,00,73,00,65,00,72,00,73,00,5c,00,4a,00,6f,00,65,00,5c,00,44,00,6f,00,63,00,75,00,6d,00,65,00,6e,00,74,00,73,00,5c,00,47,00,6f,00,6e,00,65,00,4d,00,72,00,75,00,2e,00,74,00,78,00,74,00,00,00,01,00,43,00,3a,00,5c,00,55,00,73,00,65,00,72,00,73,00,5c,00,4a,00,6f,00,65,00,5c,00,44,00,6f,00,63,00,75,00,6d,00,65,00,6e,00,74,00,73,00,5c,00,48,00,65,00,72,00,65,00,2e,00,74,00,78,00,74,00,00,00
+
+[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\RecentDocs\.txt]
+"0"=hex:01,00,43,00,3a,00,5c,00,55,00,73,00,65,00,72,00,73,00,5c,00,4a,00,6f,00,65,00,5c,00,44,00,6f,00,63,00,75,00,6d,00,65,00,6e,00,74,00,73,00,5c,00,47,00,6f,00,6e,00,65,00,52,00,65,00,63,00,65,00,6e,00,74,00,2e,00,74,00,78,00,74,00,00,00
+
+[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\OpenSavePidlMRU]
+""=hex:01,00,43,00,3a,00,5c,00,55,00,73,00,65,00,72,00,73,00,5c,00,4a,00,6f,00,65,00,5c,00,44,00,6f,00,63,00,75,00,6d,00,65,00,6e,00,74,00,73,00,5c,00,47,00,6f,00,6e,00,65,00,4f,00,70,00,65,00,6e,00,2e,00,74,00,78,00,74,00,00,00
+
+; The UserAssist history is ROT13-encoded, in the value name and in the payload.
+[HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-1A7E-4F5D-B0A9-1C0F0A3E5A11}\Count]
+"P:\\Cebtenz Svyrf\\Pbagbfb\\ncc.rkr"=hex:50,00,3a,00,5c,00,43,00,65,00,62,00,74,00,65,00,6e,00,7a,00,20,00,53,00,76,00,79,00,72,00,66,00,5c,00,50,00,62,00,61,00,67,00,62,00,66,00,62,00,5c,00,6e,00,63,00,63,00,2e,00,72,00,6b,00,72,00,05,00,00,00

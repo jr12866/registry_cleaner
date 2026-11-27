@@ -1,0 +1,13 @@
+; R-017 — a printer whose driver is installed but whose port is not registered.
+; The port is the weak signal, so the finding is reported with less confidence.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Print\Printers\Contoso Laser 4000]
+"Name"="Contoso Laser 4000"
+"Printer Driver"="Contoso Laser Driver"
+"Port"="EP27A4C0:CONTOSO"
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Print\Contoso Laser Driver\Driver]
+"Driver"="C:\\Windows\\System32\\DriverStore\\FileRepository\\contoso.inf_amd64\\contoso.dll"
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Print\Ports]

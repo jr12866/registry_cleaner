@@ -301,20 +301,57 @@ eight records the rule finds.
 
 ## R-014 — Orphaned Installer product record
 
-**Location:** `HKLM\SOFTWARE\Classes\Installer\Products\*`,
-`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\*\Products\*`
+**Location:** `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\*\Products\*`
 
-**What it finds:** a Windows Installer product record whose cached MSI package is gone. These are
-the entries that make a program appear in Apps & Features even after its files were removed
-manually.
+**What it finds:** a Windows Installer product record whose cached MSI package is gone and whose
+product registers itself nowhere. These are the records that keep the installer database
+pointing at installs that no longer exist.
 
 **Detection.** The product key name is a *packed* GUID. Decode it to the product code, then:
-1. Locate the `LocalPackage` value → the `.msi` path.
-2. Probe the `.msi`. Missing → candidate.
-3. Cross-check `HKLM\SOFTWARE\Classes\Installer\Products` and the `UserData` tree for a matching
-   product code — both must be dead for the record to be removable.
-4. Check that no `Component` entry in `HKCR\Installer\Components` still references this product's
-   components.
+
+1. **Is the product still registered?** Look for an uninstall record whose key name carries that
+   product code, in the machine-wide uninstall tree in both views and in the per-user one.
+   Found → the product is installed, and its record is still what repairs or removes it → stop.
+2. **Where is its cached package?** `InstallProperties\LocalPackage` names it. No value → there
+   is nothing to probe, so there is no evidence → stop.
+3. **Probe the `.msi`.** Present → the product is there → stop. Unreachable → no evidence → stop:
+   a package on a share that is not mounted is not a missing package.
+4. **Missing → the record is residue.**
+
+**Evidence:** `Product {9AC08E99-230B-47E8-9721-4577B7F124EA} has no cached package:
+'C:\Windows\Installer\bdd0b5d.msi' does not exist, and no uninstall record for this product code
+exists under HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall (64-bit), … (32-bit),
+HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall (64-bit) or … (32-bit). The installer
+still holds the product record at HKLM\…\Installer\UserData\S-1-5-18\Products\<packed code>, and
+the product registration at HKLM\SOFTWARE\Classes\Installer\Products\<packed code>.`
+
+**Divergences from the original specification.** The specification was written from the
+documentation; the registry does not hold the shapes it describes. What changed, and why:
+
+- **The two locations are not two kinds of thing, and only one of them is scanned.** The
+  specification lists `HKCR\Installer\Products\*` and the `UserData` tree. They describe the
+  *same* product: 788 machine-wide products appear in both, under identical key names, and no
+  product code appears in more than one SID's database. The install database holds the evidence,
+  so that is what the rule scans; the class store's copy is named in the evidence, so nothing is
+  hidden — and one orphaned product is one finding rather than two.
+- **Only one of the two names a package.** `Classes\Installer\Products` holds no path at all:
+  `ProductName`, `PackageCode`, `Language`, `Version`, `Assignment`, `AdvertiseFlags`,
+  `InstanceType`, `AuthorizedLUAApp`, `DeploymentFlags`, `Clients`, `ProductIcon`, `Transforms` —
+  and no `LocalPackage`. The cached package is named by `InstallProperties\LocalPackage`, inside
+  the install database, and that is where the rule looks.
+- **"Both must be dead" is answered by the uninstall trees.** The class store's copy of a
+  product carries no liveness information, so the cross-check cannot be done there. What says
+  whether a product is installed is whether an uninstall record exists for its product code. On
+  the reference machine all 800 product records that name a package have one, and all 800 carry
+  `WindowsInstaller = 1`.
+- **The component cross-check is not implementable as written, and is not in this rule.** The
+  specification asks whether any `Component` entry in `HKCR\Installer\Components` still
+  references this product's components. That key holds two entries on the reference machine, and
+  their value names are *file names* (`onenote.exe`), not component codes. The real component
+  store is `UserData\<SID>\Components` — 174,686 keys on the reference machine — but it holds no
+  per-product index: a product's `Features` subkey holds encoded blobs, and the link from a
+  feature to its components is inside those blobs, in the installer's private format. The
+  cross-check belongs to R-015, which needs whole-graph analysis.
 
 **Why S3:** the installer database is cross-referenced and partially transactional. Removing a
 product record whose components are still registered can leave the installer database inconsistent,
@@ -324,10 +361,25 @@ which shows up later as a failed uninstall or a repair prompt.
 
 ## R-015 — Orphaned Installer component record
 
-**Location:** `HKCR\Installer\Components\*`
+**Location:** `HKCR\Installer\Components\*` (64-bit view)
 
-**Detection.** A component record whose owning product no longer exists, and which is not
-referenced by any remaining feature.
+**What it finds:** a component record whose owning product is no longer installed, and which no
+remaining feature names.
+
+**Detection.**
+1. The key name is a *packed* pair — the packed product code and the packed component code, each
+   16 hex characters, optionally followed by a revision suffix. Both the short shape (16 + 16) and
+   the long shape (32 + 32 — the whole product code and the whole component code) are parsed. A name
+   that is not a packed code is skipped, not guessed at.
+2. The owning product is alive if its packed code is still registered in
+   `HKLM\SOFTWARE\Classes\Installer\Products`, `HKCU\Software\Classes\Installer\Products`, or any
+   `HKLM\…\Installer\UserData\<SID>\Products`. Found → skip.
+3. The component is referenced if any `HKCR\Installer\Features\*` key name contains its component
+   code. Found → skip.
+4. Otherwise the record is residue.
+
+**Confidence.** 70 when both the product tree and the feature tree could be read; 60 when one of
+them could not, because one supporting signal is missing.
 
 **Why S4:** components are the finest-grained unit of the installer database and are referenced from
 many places. This rule requires whole-graph analysis and gets the highest non-critical tier.
@@ -336,12 +388,18 @@ many places. This rule requires whole-graph analysis and gets the highest non-cr
 
 ## R-016 — Stale font registration
 
-**Location:** `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts`
+**Location:** `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts` (64-bit and 32-bit views)
 
-**Detection.** Each value maps a font display name to a file path. Probe the file.
+**Detection.** Each value maps a font display name to a font file. The value is often a bare file
+name (`arial.ttf`) rather than a path: a bare name is resolved against `%SystemRoot%\Fonts`, and an
+absolute path is probed as it stands.
 
-**Extra guard:** never report a font whose file resides in `%SystemRoot%\Fonts` (see
-`SAFETY.md` §4.3).
+**Extra guard:** a font that resolves into the Windows font directory is skipped *before* the probe
+(see `SAFETY.md` §4.3), so only a third-party font file can ever be reported. The Fonts key is
+shared by the redirector — the same values answer in both views — so each registration is reported
+once rather than twice.
+
+**Target:** the value, because that is the registration that names the missing file.
 
 **Why S3:** Windows silently substitutes a fallback font for a missing one, so the visible symptom
 is usually a subtle rendering change in an application that specifies that font by name — the kind
@@ -354,9 +412,27 @@ of problem that gets misattributed for months.
 **Location:** `HKLM\SYSTEM\CurrentControlSet\Control\Print\Printers\*`,
 `...\Control\Print\Monitors\*`
 
-**Detection.** The printer's `Printer Driver` value names a driver; the driver's `Driver` key
-points at a `.dll` under the driver store. If the driver is absent, the printer registration is
-stale. Also detect printers whose `Port` names a port that no longer exists.
+**Detection — two independent signals.**
+
+1. **Missing driver (the strong signal, 85).** The `Printer Driver` value names a driver, and the
+   driver's `.dll` is probed. A driver counts as registered when `Print\<driver>\Driver` names a
+   file that is present, or when the modern print stack registers it at
+   `Print\Environments\<platform>\Drivers\Version-<n>\<driver name>`. If neither registration exists,
+   or the registered `.dll` is gone, the printer registration is stale.
+2. **Missing port (the weak signal, 70).** The `Port` value names a port, registered under
+   `Print\Ports\<Port>`. If the `Ports` subtree does not exist at all the port signal says nothing
+   and is skipped — the modern print stack never uses it. Otherwise an absent port key whose name
+   is not a built-in form (`FILE:`, `LPT1:`–`LPT9:`, `COM1:`–`COM9:`, `PORTPROMPT:`, `Ne00`–`Ne09`)
+   is reported — with one supporting signal missing.
+
+**Divergences from the original specification.** The specification put the driver at
+`Print\<Driver Name>\Driver`. On a live Windows 11 machine that key does not exist: the spooler
+registers drivers under `Print\Environments\…`, and `Print\` holds only `Environments`, `Forms`,
+`Monitors`, `PendingUpgrades`, `Providers` and `Printers`. Following the specification literally
+reported **all nine live printers** as stale. Both shapes are now recognised, and the port signal
+is skipped when there is no `Ports` subtree to check against.
+
+**Target:** the printer key. The `Ports` subtree is never a target.
 
 **Why S4:** this is the only rule in the catalog that writes under `HKLM\SYSTEM`. The printer
 spooler holds handles to these keys and can recreate or conflict with them. Typed confirmation
@@ -372,9 +448,20 @@ registry tool — noted as a possible future integration.
 
 **Location:** `HKLM\SOFTWARE\ODBC\ODBC.INI\*` (64-bit and 32-bit views), `HKCU\Software\ODBC\ODBC.INI\*`
 
-**Detection.** The DSN names a driver. Check that the driver is registered under
-`HKLM\SOFTWARE\ODBC\ODBCINST.INI\ODBC Drivers\*` in the corresponding view. If the driver is not
-installed → the DSN cannot be used.
+**Detection.** The `Driver` value either names a driver or names a driver file.
+
+- A driver **name** is looked up in the corresponding view — a 32-bit DSN needs the 32-bit driver
+  registration. Three registration shapes are accepted:
+  `ODBCINST.INI\ODBC Drivers\<driver>`, the `ODBC Drivers` list value `<driver>`, and the sibling key
+  `ODBCINST.INI\<driver>`.
+- A driver **file** is probed directly.
+- A DSN with no `Driver` value is not reported: there is no evidence to state.
+
+**Divergences from the original specification.** The specification named only the first
+registration shape. On the live machine the drivers sit in the other two, and the first shape alone
+would have reported every DSN as stale.
+
+**Target:** the DSN key.
 
 **Why S3:** DSNs are referenced by application configuration and connection strings that live
 outside the registry. Removing a DSN breaks a connection at runtime, not at launch.
@@ -391,7 +478,17 @@ outside the registry. Removing a DSN breaks a connection at runtime, not at laun
 - `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\*` (ROT13-encoded)
 
 **Detection.** These record where the user has navigated. Each entry holds a path; probe it.
-Missing → residue.
+Missing → residue. Three value shapes are handled:
+
+- **Plain strings** (`TypedPaths`, some `RunMRU` values) go through the shared command-line parser,
+  so a value that holds a command line cannot become a bogus "missing path".
+- **Binary MRU blobs** (`RunMRU`'s default value, `OpenSavePidlMRU`'s default value, `RecentDocs`)
+  carry the paths as UTF-16 strings inside the blob; the path-like runs are pulled out and probed.
+- **`UserAssist`** values are ROT13-encoded: the payload and the value name are decoded before the
+  path is extracted, so the summary shows the application's real name.
+
+One finding is reported per value, listing every dead path in its evidence. A blob from which no
+path could be extracted produces no finding at all — there is no evidence to state.
 
 **Why S1:** this is shell history, not configuration. No application depends on it. Removing it
 cannot affect any running software; the only effect is that the recent-items list and the "type a
@@ -409,17 +506,27 @@ understand what they are removing.
 `HKCU\...\Policies\Explorer\Run`
 
 **Detection.** Same as R-012, but the target is expected to be on a domain share or a path that may
-not be mounted.
+not be mounted. A UNC path, a network drive, or a drive that is not present is capped at
+confidence 69 and is never stated as "does not exist". A local path that is confirmed gone is
+reported at 75.
 
 **Why S4:** policy entries are set by an administrator, often to run something on a network share.
 A missing target is usually "the share is not mounted", not "the program is gone". Network paths
 are capped at confidence 69, and this rule requires typed confirmation.
 
+**Divergence from the original specification — report only in practice.** The Group Policy subtree
+is on the protected-path list (`SAFETY.md` §4.1), and the guard may only ever raise a tier. Every
+finding under it is therefore raised to `S5` and made non-selectable at scan time, whatever tier the
+rule declares. The rule is an awareness report: a Group Policy administrator manages these
+entries, not this tool.
+
 ---
 
 ## R-021 — Large registry value (report only)
 
-**Location:** any scanned key
+**Location:** a bounded survey, not the whole registry —
+`HKCR` (64-bit and 32-bit views, depth 4), `HKLM\SOFTWARE` (depth 4), `HKCU\Software` (depth 4),
+and `HKLM\SYSTEM\CurrentControlSet\Control` (depth 3).
 
 **Detection.** Value data exceeding 512 KB.
 
@@ -428,6 +535,10 @@ value is usually a legitimate cache, an icon cache, or application state that th
 manages itself. Deleting it risks breaking the owning application, and the space reclaimed is
 trivial.
 
+**Disabled by default.** The survey costs about half a minute on a reference machine, and it
+looks at values the tool will not offer to remove. Asking for it by name
+(`rc scan --rule R-021`) is the opt-in; a normal scan does not pay for it.
+
 **Why it exists at all:** users want to know where registry bulk lives. The tool tells them; it
 does not offer to remove it.
 
@@ -435,7 +546,7 @@ does not offer to remove it.
 
 ## R-022 — Empty key (clutter)
 
-**Location:** any scanned key
+**Location:** the same bounded survey as R-021.
 
 **Detection.** A key with no values and no subkeys.
 
@@ -449,8 +560,10 @@ ratio is poor and some applications use empty keys as markers.
 ## R-023 — Pending file operations (report only)
 
 **Location:** `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\PendingFileRenameOperations`
+and the `PendingFileRenameOperations2` variant.
 
-**Detection.** Report the presence and the number of queued operations.
+**Detection.** Report the presence of the queue and how many operations it holds — the value is a
+multi-string of source and destination pairs, so the count is the number of entries divided by two.
 
 **Tier: S5 — not selectable, structurally.** This list holds file rename/delete operations that
 Windows will perform at the next boot, typically left by an installer. Deleting the value discards
@@ -680,4 +793,50 @@ answers. The R-012 check for a `.bat` wrapper that calls a missing script needs 
 read the script, so it was deferred rather than approximated. Anything that reads file
 contents needs a new abstraction in the core, and a rule must never read the disk
 itself.
+
+### The installer writes about a product in two places, and only one of them is redirected
+
+`HKLM\SOFTWARE\Classes\Installer\Products` and
+`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\<SID>\Products` describe the
+*same* products: 788 machine-wide products under identical key names on the reference machine,
+and the 13 per-user products only in the `UserData` tree.
+
+The two trees behave differently under the redirector. The `UserData` tree is **not** redirected:
+it exists in the 64-bit view and is absent from the 32-bit one, so a rule that reads it in both
+views would report every product twice. The class store's tree is **shared** — the 788 keys are
+the same 788 in both views — so scanning both views there would report every product twice as
+well.
+
+The split decides where the evidence is. `InstallProperties\LocalPackage` names the cached
+package, inside the `UserData` tree. The class store's copy of a product holds no path at all. A
+rule written from the documentation would look for `LocalPackage` in the class store, find
+nothing, and report nothing.
+
+### A missing cached package is not an orphan
+
+The cached package is what the installer repairs from. A product whose cache was emptied — by a
+disk cleaner, say — is still installed, still listed in Apps & Features, and still needs its
+record: removing that record breaks the product's own maintenance path.
+
+What says a product is gone is the absence of an uninstall record for its product code. On the
+reference machine all 800 product records that name a package have one, and R-014 therefore
+reports nothing there — which is the correct answer for a healthy machine.
+
+The uninstall trees hold more than the installer's own records, and the shape of the key name
+matters. The installer writes `{product-code}` for the product, and `{product-code}_is1`,
+`{product-code}.KB2151757` for its features and patches. A key named with a **bare** GUID — no
+braces — was not written by the installer: on the reference machine those belong to Electron
+applications and to the application-compatibility shim database. Treating a bare GUID as a product
+registration would claim that a product is installed when nothing says so, so the rule accepts
+one only when the entry carries `WindowsInstaller = 1`.
+
+### The installer's component store has no per-product index
+
+`HKCR\Installer\Components` holds two keys on the reference machine, and their value names are
+file names (`onenote.exe`), not component codes. The real store is
+`UserData\<SID>\Components` — 174,686 keys — and its values are component code → file path. It
+holds no index from a product to its components: the link lives inside the encoded blobs of a
+product's `Features` subkey, in the installer's private format. A rule that wants to ask "do
+this product's components still exist?" has to read those blobs, which means the installer format
+has to be decoded. That is why R-015 is a graph-analysis rule and not a path probe.
 

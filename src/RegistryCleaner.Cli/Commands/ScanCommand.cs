@@ -123,34 +123,18 @@ internal static class ScanCommand
         bool asJson,
         bool isVerbose)
     {
-        var allowedTiers = ResolveTiers(severities, out var tierError);
+        var allowedTiers = FindingFilters.ResolveTiers(severities, out var tierError);
         if (tierError is not null)
         {
             Console.Error.WriteLine(tierError);
             return 2;
         }
 
-        var rules = RuleCatalog.Default;
-        if (ruleIds.Length > 0)
+        var rules = RuleSelection.Select(ruleIds, out var ruleError);
+        if (ruleError is not null)
         {
-            var selected = new List<IRegistryRule>();
-
-            foreach (var id in ruleIds)
-            {
-                // Asking for a rule by name is itself the opt-in, so the search covers
-                // the whole catalog rather than only the rules that run by default.
-                var found = RuleCatalog.Find(id.Trim());
-
-                if (found is null)
-                {
-                    Console.Error.WriteLine($"Unknown rule ID '{id}'. Run 'rc rules' to list the catalog.");
-                    return 2;
-                }
-
-                selected.Add(found);
-            }
-
-            rules = selected;
+            Console.Error.WriteLine(ruleError);
+            return 2;
         }
 
         var logger = new ConsoleScanLogger(isVerbose);
@@ -160,7 +144,21 @@ internal static class ScanCommand
 
         var result = scanner.Scan(rules);
 
-        var findings = Filter(result.Findings, allowedTiers, ruleIds, categories, minimumConfidence, includeSpeculative, searchText);
+        var findings = FindingFilters.Apply(
+            result,
+            severities,
+            ruleIds,
+            categories,
+            minimumConfidence,
+            includeSpeculative,
+            searchText,
+            out var filterError);
+
+        if (filterError is not null)
+        {
+            Console.Error.WriteLine(filterError);
+            return 2;
+        }
 
         if (asJson)
         {
@@ -173,107 +171,17 @@ internal static class ScanCommand
 
         if (!string.IsNullOrWhiteSpace(outputPath))
         {
+            var directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
             File.WriteAllText(outputPath, JsonReportWriter.ToJson(result with { Findings = findings }));
             Console.Error.WriteLine($"Wrote {findings.Count} findings to {outputPath}");
         }
 
         return findings.Count > 0 ? 1 : 0;
-    }
-
-    /// <summary>
-    /// Works out which risk tiers to show.
-    /// </summary>
-    private static HashSet<RiskTier> ResolveTiers(string[] severities, out string? error)
-    {
-        error = null;
-
-        if (severities.Length == 0)
-        {
-            // Default: everything except the report-only critical tier.
-            return [RiskTier.Safe, RiskTier.Low, RiskTier.Moderate, RiskTier.High];
-        }
-
-        var tiers = new HashSet<RiskTier>();
-
-        foreach (var severity in severities)
-        {
-            if (!Labels.TryParseTier(severity, out var tier))
-            {
-                error = $"Unknown severity '{severity}'. Use safe, low, moderate, high or critical.";
-                return [];
-            }
-
-            tiers.Add(tier);
-        }
-
-        return tiers;
-    }
-
-    /// <summary>
-    /// Applies the command-line filters.
-    /// </summary>
-    private static IReadOnlyList<Finding> Filter(
-        IReadOnlyList<Finding> findings,
-        HashSet<RiskTier> allowedTiers,
-        string[] ruleIds,
-        string[] categories,
-        int minimumConfidence,
-        bool includeSpeculative,
-        string? searchText)
-    {
-        var effectiveMinimum = minimumConfidence;
-
-        if (includeSpeculative && effectiveMinimum > 40)
-        {
-            effectiveMinimum = 40;
-        }
-
-        return findings.Where(finding =>
-        {
-            if (!allowedTiers.Contains(finding.Risk))
-            {
-                return false;
-            }
-
-            if (ruleIds.Length > 0 &&
-                !ruleIds.Any(id => string.Equals(id.Trim(), finding.RuleId, StringComparison.OrdinalIgnoreCase)))
-            {
-                return false;
-            }
-
-            if (categories.Length > 0 &&
-                !categories.Any(category =>
-                    string.Equals(category.Trim(), finding.Category.ToString(), StringComparison.OrdinalIgnoreCase)))
-            {
-                return false;
-            }
-
-            if (finding.Confidence < effectiveMinimum)
-            {
-                return false;
-            }
-
-            if (!string.IsNullOrWhiteSpace(searchText) && !Matches(finding, searchText))
-            {
-                return false;
-            }
-
-            return true;
-        }).ToArray();
-    }
-
-    /// <summary>
-    /// Returns whether a finding matches the search text.
-    /// </summary>
-    private static bool Matches(Finding finding, string searchText)
-    {
-        var needle = searchText.Trim();
-
-        return finding.Summary.Contains(needle, StringComparison.OrdinalIgnoreCase)
-            || finding.Explanation.Contains(needle, StringComparison.OrdinalIgnoreCase)
-            || finding.Evidence.Contains(needle, StringComparison.OrdinalIgnoreCase)
-            || finding.Location.DisplayPath.Contains(needle, StringComparison.OrdinalIgnoreCase)
-            || (finding.SoftwareName?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
     /// <summary>

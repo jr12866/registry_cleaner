@@ -30,6 +30,8 @@ Status values: `Accepted` (in force) · `Superseded` (replaced later) · `Revisi
 | [ADR-020](#adr-020) | Do not market disk-space savings | Accepted |
 | [ADR-021](#adr-021) | Distribute as a portable EXE, not through the Microsoft Store | Accepted |
 | [ADR-022](#adr-022) | Release as open source under the MIT License, in its own repository | Accepted |
+| [ADR-023](#adr-023) | The plan file records a hash of each target's state, never the values | Accepted |
+| [ADR-024](#adr-024) | Two report-only rules are opt-in; naming a rule is the opt-in | Accepted |
 
 ---
 
@@ -646,3 +648,72 @@ matters concretely here:
   than merely stated — a contributor can verify it.
 - `LICENSE` must carry the maintainer's full legal name, matching the name on the signing
   certificate.
+
+---
+
+## ADR-023
+
+**The plan file records a hash of each target's state, never the values themselves**
+
+**Context.** The plan is the hand-off between reviewing a finding and removing it (ADR-014). To
+detect a change that happened between the review and the removal, the plan has to record what
+the target looked like at the moment it was reviewed. The obvious way to do that is to write the
+values out — and the values are registry data, which can include anything an application ever
+stored, including credentials.
+
+**Decision.** The plan records, for each target, the **names, types and sizes** of its values,
+plus a **SHA-256 of each value's data**. Values whose names are on the sensitive list
+(`Password`, `Token`, `Secret`, `LicenseKey` — `SAFETY.md` §8) are recorded by name and type
+only, and are **not** hashed.
+
+**Alternatives considered.**
+- *Write the values into the plan file* — rejected. The plan file is a review artifact: it gets
+  copied around, attached to issues, and left in a directory. It should not become a place where
+  credentials accumulate.
+- *Hash every value, including the sensitive ones* — rejected. A hash of a short password is
+  still attackable, and hashing buys nothing here: the plan only needs to know whether the value
+  *changed*, and a value the tool is about to remove is already on its way out.
+- *Record only the value names* — rejected on its own. A value can be replaced with a different
+  one of the same name and size, and the TOCTOU check would not notice.
+
+**Consequences.**
+- The plan file is safe to keep, to read, and to attach to a bug report.
+- The apply engine can compare the current state of a target against the plan and skip anything
+  that has changed, without ever holding the original data.
+- A hash cannot be reversed into the value, so the plan cannot be used to reconstruct registry
+  contents.
+
+---
+
+## ADR-024
+
+**Two report-only rules are opt-in, and asking for a rule by name is the opt-in**
+
+**Context.** `R-022` (empty keys) reports a key with no values and no subkeys — harmless, but
+noise with a poor ratio, and some applications use empty keys as markers. `R-021` (large
+registry values) reports values over 512 KB: informational only, because the tier is critical and
+nothing can be removed. Measured on the reference machine, `R-021` alone costs **58 s** — it
+walks a large part of the registry — and its findings are excluded from the default output
+anyway, because the default view shows everything except the critical tier. A normal scan was
+paying half a minute for output it then hid.
+
+**Decision.** A rule declares `IsEnabledByDefault`. The two survey rules declare it `false`, so
+they do not run in a normal scan. Asking for them by name (`rc scan --rule R-021`) runs them, and
+so does `--include-opt-in`. Both remain first-class rules: they appear in `rc rules`, they carry
+evidence, and the safety guard applies to them like any other.
+
+**Alternatives considered.**
+- *Keep them in the default scan and narrow `R-021`'s scope* — rejected. Narrowing the scope
+  makes the report incomplete in a way the user cannot see, which is worse than not running it:
+  the tool would say "no large values" while having looked at a fraction of the registry.
+- *Drop the two rules* — rejected. A user who wants to know where the registry bulk lives has a
+  legitimate question, and the answer should be available on request.
+- *Add an `--include-opt-in` flag only* — rejected on its own. Naming the rule is the clearer
+  gesture: it says exactly which survey is being paid for.
+
+**Consequences.**
+- A normal scan is back to **29 s** on the reference machine, inside the 40 s budget, with the
+  same 297 findings.
+- The cost of the survey is visible to the user who asks for it, instead of being paid by
+  everyone.
+- `RuleCatalog.All` holds every rule; `RuleCatalog.Default` holds the ones that run.

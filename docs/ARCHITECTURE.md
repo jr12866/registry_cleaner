@@ -53,14 +53,25 @@ C:\git\registry_cleaner\
 │   │   │   ├── ScanContext.cs
 │   │   │   ├── RuleCatalog.cs
 │   │   │   ├── RuleSupport.cs                  # M1 — shared rule helpers
+│   │   │   ├── ComClassInspector.cs            # M1 — is a class still there
+│   │   │   ├── ComServerResolver.cs            # M1 — which file implements a class
+│   │   │   ├── StartupEntries.cs               # M2 — where the startup entries live
+│   │   │   ├── InstallerProducts.cs            # M2 — where the installer products live
 │   │   │   └── Catalog\
 │   │   │       ├── UninstallRules.cs          # R-001 .. R-003
 │   │   │       ├── AppPathRules.cs            # R-004
-│   │   │       ├── ComRules.cs                # R-005 .. R-007
-│   │   │       ├── ShellIntegrationRules.cs   # R-008 .. R-011
+│   │   │       ├── ComRules.cs                # R-005
+│   │   │       ├── ProgIdRules.cs             # R-006
+│   │   │       ├── TypeLibRules.cs            # R-007
+│   │   │       ├── AppIdRules.cs              # R-008
+│   │   │       ├── ShellExtensionRules.cs     # R-009 .. R-011
 │   │   │       ├── StartupRules.cs            # R-012
-│   │   │       ├── SystemResidueRules.cs      # R-013 .. R-015
-│   │   │       └── ClutterRules.cs            # R-016 .. R-020
+│   │   │       ├── StartupApprovedRules.cs    # R-013
+│   │   │       ├── InstallerRules.cs          # R-014, R-015
+│   │   │       ├── SystemResidueRules.cs      # R-016 .. R-018
+│   │   │       ├── ShellHistoryRules.cs       # R-019
+│   │   │       ├── PolicyStartupRules.cs      # R-020
+│   │   │       └── ClutterRules.cs            # R-021 .. R-023
 │   │   ├── Scanning\
 │   │   │   └── RegistryScanner.cs              # M1 — runs the catalog
 │   │   ├── Safety\
@@ -76,6 +87,8 @@ C:\git\registry_cleaner\
 │   │   │       ├── IPathAliasResolver.cs
 │   │   │       └── Win32PathAliasResolver.cs
 │   │   ├── Remediation\
+│   │   │   ├── PlanDocument.cs                # M2 — the immutable plan and its state capture
+│   │   │   ├── PlanWriter.cs                  # M2 — plan file I/O
 │   │   │   ├── IRegistryWriter.cs
 │   │   │   ├── RegistryWriter.cs
 │   │   │   ├── BackupWriter.cs
@@ -85,7 +98,7 @@ C:\git\registry_cleaner\
 │   │   │   └── ApplyEngine.cs
 │   │   ├── Reporting\
 │   │   │   ├── JsonReportWriter.cs
-│   │   │   └── HtmlReportWriter.cs
+│   │   │   └── HtmlReportWriter.cs            # M2 — the self-contained HTML report
 │   │   ├── Journaling\
 │   │   │   ├── AuditJournal.cs
 │   │   │   └── JournalEntry.cs
@@ -94,6 +107,7 @@ C:\git\registry_cleaner\
 │   ├── RegistryCleaner.Cli\         # net11.0-windows, exe — System.CommandLine
 │   │   ├── Program.cs
 │   │   ├── Commands\{Scan,Plan,Apply,Restore,Verify,Rules,Export}.cs
+│   │   ├── Commands\{FindingFilters,RuleSelection}.cs   # M2 — the shared filters
 │   │   └── Formatting\{ConsoleTable,ColorOutput}.cs
 │   └── RegistryCleaner.Gui\         # net11.0-windows, WinExe, UseWPF
 │       ├── App.xaml / App.xaml.cs

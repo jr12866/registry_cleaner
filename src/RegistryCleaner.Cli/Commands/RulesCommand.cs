@@ -18,7 +18,7 @@ internal static class RulesCommand
 
         command.SetAction(_ =>
         {
-            var table = new ConsoleTable("ID", "RULE", "CATEGORY", "TIER", "CONF", "DESCRIPTION");
+            var table = new ConsoleTable("ID", "RULE", "CATEGORY", "TIER", "CONF", "RUNS", "DESCRIPTION");
 
             foreach (var rule in RuleCatalog.All)
             {
@@ -28,12 +28,15 @@ internal static class RulesCommand
                     Labels.Category(rule.Category),
                     Labels.Tier(rule.InherentRisk),
                     $"{rule.ConfidenceBaseline}%",
+                    rule.IsEnabledByDefault ? "yes" : "opt-in",
                     rule.Description);
             }
 
             table.Write(Console.Out);
             Console.WriteLine();
-            Console.WriteLine($"  {RuleCatalog.All.Count} rules. Documentation: docs/RULES.md");
+            Console.WriteLine($"  {RuleCatalog.All.Count} rules, {RuleCatalog.Default.Count} of which run in a normal scan.");
+            Console.WriteLine("  An opt-in rule runs when it is named: rc scan --rule R-021");
+            Console.WriteLine("  Documentation: docs/RULES.md");
             return 0;
         });
 

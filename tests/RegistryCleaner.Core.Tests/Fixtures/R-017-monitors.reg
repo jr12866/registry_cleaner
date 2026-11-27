@@ -1,0 +1,10 @@
+; R-017 — port monitors. The first names its driver by bare file name, which the
+; driver store resolves, so there is nothing on disk that can be missing. The
+; second names its driver file outright, and that file is gone.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Print\Monitors\Standard TCP/IP Port]
+"Driver"="tcpmon.dll"
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Print\Monitors\Contoso Monitor]
+"Driver"="C:\\Windows\\System32\\DriverStore\\FileRepository\\contoso.inf_amd64\\contosomon.dll"

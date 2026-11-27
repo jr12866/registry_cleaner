@@ -1,0 +1,8 @@
+; R-022 — a registry with no empty keys in it.
+; @view=Registry64
+
+[HKEY_CURRENT_USER\Software\Contoso\WithValue]
+"Setting"="1"
+
+[HKEY_CURRENT_USER\Software\Contoso\WithSubkey\Child]
+"Setting"="1"

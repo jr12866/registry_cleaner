@@ -1,0 +1,11 @@
+; R-017 — a printer that still works: its driver file is there and its port is
+; one the spooler provides itself.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Print\Printers\Contoso Laser 4000]
+"Name"="Contoso Laser 4000"
+"Printer Driver"="Contoso Laser Driver"
+"Port"="PORTPROMPT:"
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Print\Contoso Laser Driver\Driver]
+"Driver"="C:\\Windows\\System32\\DriverStore\\FileRepository\\contoso.inf_amd64\\contoso.dll"

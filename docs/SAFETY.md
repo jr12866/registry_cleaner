@@ -119,10 +119,14 @@ Even for unprotected paths, these rules are restricted:
 
 | Rule family | Restriction |
 |-------------|-------------|
-| COM rules (`R-004`–`R-007`) | Never remove a `CLSID` whose server path lies under `%SystemRoot%` |
+| COM rules (`R-005`–`R-008`) | Never remove a `CLSID` whose server path lies under `%SystemRoot%` |
 | Shell extension rules (`R-010`, `R-011`) | Never remove a handler whose `InprocServer32` lies under `%SystemRoot%` |
-| Font rules (`R-015`) | Never remove a font whose file is in the Windows font directory |
-| Printer rules (`R-014`) | `S4`; requires typed confirmation; never removes the `Ports` subtree |
+| Installer rules (`R-014`) | Never report a product record whose cached package is still there, or whose product still has an uninstall record |
+| Font rules (`R-016`) | Never remove a font whose file is in the Windows font directory |
+| Printer rules (`R-017`) | `S4`; requires typed confirmation; never removes the `Ports` subtree |
+| Policy rules (`R-020`) | The Group Policy subtree is on the §4.1 deny-list, so every finding under it is raised to `S5` and is never selectable — an awareness report only |
+| Report-only rules (`R-021`, `R-023`) | `S5`; structurally non-selectable. `R-021` and `R-022` are also opt-in: they do not run in a normal scan, and asking for them by name is the opt-in (ADR-024) |
+| Installer component rules (`R-015`) | Never report a component whose product is still registered, or whose component code is still named by a remaining feature |
 
 ## 5. Confirmation model
 

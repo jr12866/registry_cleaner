@@ -83,6 +83,13 @@ Writes an immutable plan file containing the exact targets and their expected cu
 plan records the scan's timestamp and the machine identity; `apply` re-verifies each target
 against it.
 
+Each entry records the target's location, its tier and confidence, the evidence that was shown to
+the user, and the state the target was in at that moment — the names, types and sizes of its
+values, with a SHA-256 of each value's data. The hash is what makes a later apply able to notice
+that something changed after the review. The values themselves are never written: a value whose
+name looks like a credential (`Password`, `Token`, `Secret`, `LicenseKey`) is recorded by name and
+type only, and is not hashed either.
+
 **Exit codes:** `0` plan written, `4` nothing selected, `2` error.
 
 ## 1.5 `rc apply`
@@ -140,6 +147,32 @@ Restores every entry in the backup manifest. Prints what will be restored before
 | `rc verify [backupId]` | Validates that a backup parses, its SHA-256 matches, and its entries are restorable. With no argument, verifies all backups |
 | `rc rules` | Lists every rule with its ID, category, tier, and confidence baseline — useful for understanding what the tool looks for |
 | `rc export --out <file>` | Writes an HTML report (default) or JSON (`--format json`) |
+
+### `rc export`
+
+```
+rc export --out <file> [--format html|json] [--severity <tier>] [--rule <id>]...
+              [--category <name>] [--confidence <min>] [--include-speculative]
+              [--search <text>] [--verbose]
+```
+
+| Option | Description |
+|--------|-------------|
+| `--out <file>` | Required. The file to write. |
+| `--format <html\|json>` | The report format. Default: `html`, or `json` when the file name ends in `.json` |
+| `--severity <tier>` | `safe`, `low`, `moderate`, `high`, `critical`. Repeatable. Default: all except `critical` |
+| `--rule <id>` | Filter by rule ID. Repeatable. Naming an opt-in rule is itself the opt-in |
+| `--category <name>` | Filter by category. Repeatable |
+| `--confidence <min>` | Minimum confidence, 0–100. Default: 70 |
+| `--include-speculative` | Include findings in the 40–69 confidence band |
+| `--search <text>` | Substring match over summary, explanation, evidence, and location |
+
+The export runs its own scan rather than reading a saved result, so the report always
+describes the machine as it is when the report is written. The HTML report is one
+self-contained file — no stylesheet, no script, no network reference — and it states
+plainly that the scan changed nothing.
+
+**Exit codes:** `0` report written, `2` error.
 
 ## 1.8 Scripting notes
 

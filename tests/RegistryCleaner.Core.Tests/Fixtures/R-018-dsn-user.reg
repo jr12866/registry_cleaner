@@ -1,0 +1,9 @@
+; R-018 — a per-user data source. The per-user tree is not redirected, so it is
+; read once, and the driver is looked for in both views.
+; @view=Registry64
+
+[HKEY_CURRENT_USER\Software\ODBC\ODBC.INI\Contoso User Warehouse]
+"Driver"="Contoso User ODBC Driver"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\ODBC\ODBCINST.INI\ODBC Drivers\Contoso User ODBC Driver]
+"Setup"="C:\\Program Files\\Contoso\\odbc.dll"

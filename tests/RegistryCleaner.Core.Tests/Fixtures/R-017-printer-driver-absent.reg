@@ -1,0 +1,7 @@
+; R-017 — a printer whose driver is not registered at all.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Print\Printers\Contoso Inkjet 9000]
+"Name"="Contoso Inkjet 9000"
+"Printer Driver"="Contoso Inkjet Driver"
+"Port"="PORTPROMPT:"

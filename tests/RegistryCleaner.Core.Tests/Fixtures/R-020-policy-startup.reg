@@ -1,0 +1,12 @@
+; R-020 — the Group Policy startup entries.
+;
+; One entry points at a domain share, one at a local program, and one at a share from
+; the per-user policy tree.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run]
+"Contoso Agent"="\\\\fileserver\\apps\\setup.exe /silent"
+"Contoso Local"="C:\\Program Files\\Contoso\\local-agent.exe"
+
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run]
+"Contoso User"="\\\\fileserver\\apps\\user-agent.exe"

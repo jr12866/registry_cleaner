@@ -1,0 +1,5 @@
+; R-016 — a third-party font registration whose font file is gone.
+; @view=Registry64
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts]
+"Contoso Sans (TrueType)"="C:\\Program Files\\Contoso\\Fonts\\contoso.ttf"
