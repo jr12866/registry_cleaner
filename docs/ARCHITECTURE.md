@@ -89,24 +89,34 @@ C:\git\registry_cleaner\
 │   │   ├── Remediation\
 │   │   │   ├── PlanDocument.cs                # M2 — the immutable plan and its state capture
 │   │   │   ├── PlanWriter.cs                  # M2 — plan file I/O
+│   │   │   ├── PlanReader.cs                  # M3 — reads a plan back
 │   │   │   ├── IRegistryWriter.cs
 │   │   │   ├── RegistryWriter.cs
-│   │   │   ├── BackupWriter.cs
-│   │   │   ├── BackupManifest.cs
-│   │   │   ├── RegFileExporter.cs
+│   │   │   ├── BackupWriter.cs                # M3 — captures the targets and writes the backup
+│   │   │   ├── BackupManifest.cs              # M3 — what the backup holds
+│   │   │   ├── BackupManifestSerializer.cs    # M3 — manifest file I/O
+│   │   │   ├── BackupVerifier.cs              # M3 — the SAFETY §6.2 checks
+│   │   │   ├── RegFileContent.cs              # M3 — the .reg file's shape
+│   │   │   ├── RegFileExporter.cs             # M3 — writes the .reg file
+│   │   │   ├── RegFileReader.cs               # M3 — reads it back, independently
 │   │   │   ├── RestoreService.cs
 │   │   │   └── ApplyEngine.cs
 │   │   ├── Reporting\
 │   │   │   ├── JsonReportWriter.cs
 │   │   │   └── HtmlReportWriter.cs            # M2 — the self-contained HTML report
 │   │   ├── Journaling\
-│   │   │   ├── AuditJournal.cs
-│   │   │   └── JournalEntry.cs
+│   │   │   ├── AuditJournal.cs                # M3 — the append-only JSONL journal
+│   │   │   └── JournalEntry.cs                # M3 — one recorded action
+│   │   ├── Registry\
+│   │   │   └── RegistryValueHash.cs           # M3 — one canonical hash for a value
 │   │   └── Configuration\
-│   │       └── CleanerOptions.cs
+│   │       ├── CleanerOptions.cs
+│   │       └── RegistryCleanerPaths.cs        # M3 — where the tool keeps its files
 │   ├── RegistryCleaner.Cli\         # net11.0-windows, exe — System.CommandLine
 │   │   ├── Program.cs
 │   │   ├── Commands\{Scan,Plan,Apply,Restore,Verify,Rules,Export}.cs
+│   │   ├── Commands\{Backup,Backups}.cs      # M3 — the backup commands
+│   │   ├── Commands\ActionJournal.cs          # M3 — the journal a command writes to
 │   │   ├── Commands\{FindingFilters,RuleSelection}.cs   # M2 — the shared filters
 │   │   └── Formatting\{ConsoleTable,ColorOutput}.cs
 │   └── RegistryCleaner.Gui\         # net11.0-windows, WinExe, UseWPF

@@ -1,5 +1,6 @@
 using System.CommandLine;
 using RegistryCleaner.Cli.Formatting;
+using RegistryCleaner.Core.Journaling;
 using RegistryCleaner.Core.Analysis;
 using RegistryCleaner.Core.Findings;
 using RegistryCleaner.Core.Reporting;
@@ -158,6 +159,20 @@ internal static class ScanCommand
         {
             Console.Error.WriteLine(filterError);
             return 2;
+        }
+
+        // Every scan is journalled (ADR-018). A journal that cannot be written is
+        // reported, but it does not stop a read-only command.
+        var journal = new ActionJournal();
+        journal.Record(
+            "scan",
+            JournalEntry.OutcomeOk,
+            id: journal.JournalId,
+            message: $"{result.Findings.Count} finding(s) over {result.RulesRun} rule(s) in {result.Duration.TotalSeconds:F1} s.");
+
+        if (journal.Error is not null)
+        {
+            Console.Error.WriteLine($"The journal could not be written: {journal.Error}");
         }
 
         if (asJson)

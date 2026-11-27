@@ -23,6 +23,7 @@ behavior is identical; only presentation differs.
 ```
 rc scan      [options]                    # read-only; list findings
 rc plan      [options] --out <file>       # write a plan file
+rc backup    --plan <file> [--out <dir>]   # write a verified backup; changes nothing
 rc apply     --plan <file> | --severity <tier> | --rule <id>...
 rc restore   <backupId>                   # reverse a completed apply
 rc backups                                   # list available backups
@@ -139,14 +140,67 @@ Restores every entry in the backup manifest. Prints what will be restored before
 
 **Exit codes:** `0` restored, `2` error, `3` elevation required, `4` backup not found.
 
-## 1.7 `rc backups`, `rc verify`, `rc rules`, `rc export`
+## 1.7 `rc backup`
+
+```
+rc backup --plan <file> [--out <directory>]
+```
+
+Writes a verified backup of the targets in a plan file. It reads the registry and writes **no**
+registry changes: this is the "back up only" action, and it is what the apply step will do again —
+but on its own, before anything is removed.
+
+| Option | Description |
+|--------|-------------|
+| `--plan <file>` | Required. The plan file whose targets should be captured. |
+| `--out <directory>` | Where to write the backup. Default: `%ProgramData%\RegistryCleaner\Backups\<id>` |
+
+**Output on success:**
+
+```
+Backup 20261126-205314-6797 written and verified.
+  Directory:  C:\ProgramData\RegistryCleaner\Backups\20261126-205314-6797
+  Registry:   C:\ProgramData\RegistryCleaner\Backups\20261126-205314-6797\backup.reg
+  Manifest:   C:\ProgramData\RegistryCleaner\Backups\20261126-205314-6797\manifest.json
+  SHA-256:    f5d98cf0d8923564caa4dbd52d2625062867e04872f67773cd273eb0105fc5a6
+  Targets:    297 captured
+
+  Nothing was removed. The backup is a restore point, not an action.
+```
+
+A target that has changed since the plan was written is captured as it is now and reported as
+changed; a target that has gone is reported as missing. Both are listed, because the apply step will
+skip them, and a user who expected a removal should know before it happens that there will not be one.
+
+The backup holds the state of the machine **now**, not the state the plan described. That is the
+point of a backup, and it is also why the apply step compares the two before it touches anything.
+
+The `.reg` file covers the native registry view only — the format has no way to say which view a key
+belongs to. A 32-bit target is recorded in the manifest and restored from there.
+
+**Exit codes:** `0` backup written and verified, `2` error (including a backup that failed
+verification — it is removed rather than kept).
+
+## 1.8 `rc backups`, `rc verify`, `rc rules`, `rc export`
 
 | Command | Purpose |
 |---------|---------|
-| `rc backups` | Lists backups with timestamp, entry count, and size |
+| `rc backups` | Lists backups with timestamp, entry count, size, and whether they verify |
 | `rc verify [backupId]` | Validates that a backup parses, its SHA-256 matches, and its entries are restorable. With no argument, verifies all backups |
 | `rc rules` | Lists every rule with its ID, category, tier, and confidence baseline — useful for understanding what the tool looks for |
 | `rc export --out <file>` | Writes an HTML report (default) or JSON (`--format json`) |
+
+### `rc verify`
+
+```
+rc verify [backupId]
+```
+
+Re-reads a backup and checks it against `SAFETY.md` §6.2: the manifest parses and every entry is
+well-formed, the SHA-256 of the `.reg` file matches, every value's type is one that can be restored
+exactly, and the `.reg` file still holds the values the manifest describes.
+
+**Exit codes:** `0` every backup verified, `2` at least one failed, `4` no backup with that id.
 
 ### `rc export`
 
@@ -174,7 +228,7 @@ plainly that the scan changed nothing.
 
 **Exit codes:** `0` report written, `2` error.
 
-## 1.8 Scripting notes
+## 1.9 Scripting notes
 
 ```powershell
 # Find everything in the "high" tier and review it before acting

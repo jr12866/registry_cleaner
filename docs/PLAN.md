@@ -181,7 +181,7 @@ Estimates assume one developer with AI assistance and a Windows 11 test machine.
 | **M0 — Foundation** | Solution scaffold (`Core`, `Cli`, `Gui`, `Core.Tests`, `TestHarness`), CI, `IRegistryReader` abstraction + in-memory fake, protected-path guard with tests, decision log frozen | 1 day | ✅ **Complete** |
 | **M1 — Read + first rules** | Real registry provider with caching and dual-view support, reference index, CLI `scan` with table + JSON output, rules R-001…R-005 | 2 days | ✅ **Complete** |
 | **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | ✅ **Complete** |
-| **M3 — Apply + restore** | Backup writer (`.reg` + manifest), verification, journal, apply engine, `restore` command, round-trip fixture test | 3 days | — |
+| **M3 — Apply + restore** | Backup writer (`.reg` + manifest), verification, journal, apply engine, `restore` command, round-trip fixture test | 3 days | 🔄 **In progress** — backup writer and journal done |
 | **M4 — WPF GUI** | Scan → filter → review → select → clean → undo flow, detail pane, confirmation dialogs, elevation handling | 3 days | — |
 | **M5 — Hardening + ship** | Test coverage, performance pass on large hives, single-file publish profiles, installer/bundle, user documentation | 2 days | — |
 
@@ -241,6 +241,31 @@ document reported all nine live printers as stale); ODBC drivers register in thr
 shapes, not the one the document names; and the installer's product record lives in the install
 database with its cached package, while the class store's copy of the same product carries no
 path at all. `docs/RULES.md` records each divergence under its rule.
+
+
+
+### What M3 has delivered so far
+
+| Item | Detail |
+|------|--------|
+| Backup writer | `rc backup --plan <file>` captures the plan's targets **as they are now** and writes `backup.reg` + `manifest.json` under `%ProgramData%\RegistryCleaner\Backups\<id>`. A key target is captured whole, with its subtree, because restoring a deleted key means restoring its subtree |
+| The manifest | The authoritative record: every target, its view, its risk, its evidence, the values it held, and whether it was `Captured`, `Missing`, or `Changed` since the plan was written |
+| The `.reg` writer | UTF-16 LE with a byte-order mark, `hex(2)` for expand-strings, `hex(7)` for multi-strings, `hex(b)` for 64-bit integers, `dword:` for 32-bit ones, `@` for the default value. The forms were checked against the **real** Registry Editor importer, because the format has near-misses (`qword:`, `hex(q):`) that the importer drops without a word of complaint |
+| The `.reg` reader | An **independent** parser — not a mirror of the writer — so the verifier proves something about the file rather than about the writer's assumptions |
+| The verifier | The four `SAFETY.md` §6.2 checks, plus a content round trip: the file still parses and still holds the values the manifest describes. A backup that fails is **deleted**, never kept |
+| The journal | Append-only JSON Lines, flushed to disk on every entry, damaged-line-tolerant on read. Fatal for the commands that change something, a warning for the ones that do not (ADR-018) |
+| The plan reader | A plan file can be loaded back — the apply step will need exactly that |
+| One canonical hash | The plan and the backup hash a value the same way (`RegistryValueHash`), so the two can be compared |
+| CLI | `rc backup`, `rc backups`, `rc verify` |
+| Tests | **297 passing** (241 from M2, 56 new) |
+| Measured | A backup of the live 297-target plan: 231 KB of `.reg`, a 579 KB manifest, verified |
+
+Two limits of the format are worth stating plainly. **The `.reg` file covers the native registry view
+only** — the format has no way to say which view a key belongs to, and importing a 32-bit key into
+the native view would put it back in the wrong place. Those targets are recorded in the manifest,
+which is what the restore reads. And **the backup holds the state of the machine now**, not the state
+the plan described: a target that changed in between is captured as it is and marked `Changed`, and
+the apply step skips it rather than removing something the user never saw.
 
 
 

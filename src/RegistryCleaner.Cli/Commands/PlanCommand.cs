@@ -1,4 +1,5 @@
 using System.CommandLine;
+using RegistryCleaner.Core.Journaling;
 using RegistryCleaner.Core.Remediation;
 using RegistryCleaner.Core.Registry;
 using RegistryCleaner.Core.Safety;
@@ -168,6 +169,20 @@ internal static class PlanCommand
         var plan = new PlanBuilder(reader).Build(findings, result.StartedAt);
 
         PlanWriter.Write(plan, outputPath);
+
+        // The plan is journalled: it is the record of what the user selected
+        // (ADR-018), so it belongs in the same audit trail as the scan that found it.
+        var journal = new ActionJournal();
+        journal.Record(
+            "plan",
+            JournalEntry.OutcomeOk,
+            id: journal.JournalId,
+            message: $"A plan for {plan.Entries.Count} target(s) was written to {outputPath}.");
+
+        if (journal.Error is not null)
+        {
+            Console.Error.WriteLine($"The journal could not be written: {journal.Error}");
+        }
 
         Console.WriteLine($"Wrote a plan for {plan.Entries.Count} target(s) to {outputPath}");
         Console.WriteLine($"  Scan {result.StartedAt:yyyy-MM-dd HH:mm:ss} · {result.Duration.TotalSeconds:F1} s · " +

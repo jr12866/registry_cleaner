@@ -10,8 +10,8 @@ namespace RegistryCleaner.Cli;
 /// <remarks>
 /// The full command surface — <c>scan</c>, <c>plan</c>, <c>apply</c>, <c>restore</c>,
 /// <c>backups</c>, <c>verify</c>, <c>rules</c>, <c>export</c> — is specified in
-/// <c>docs/UI.md</c>. Milestone M2 ships <c>scan</c>, <c>rules</c> and <c>export</c>;
-/// the mutating commands arrive with the backup and restore machinery in M3.
+/// <c>docs/UI.md</c>. Milestone M2 shipped <c>scan</c>, <c>rules</c>, <c>export</c> and
+/// <c>plan</c>; M3 adds the backup writer, and the mutating commands follow it.
 /// </remarks>
 internal static class Program
 {
@@ -32,13 +32,16 @@ internal static class Program
         rootCommand.Add(RulesCommand.Create());
         rootCommand.Add(ExportCommand.Create());
         rootCommand.Add(PlanCommand.Create());
+        rootCommand.Add(BackupCommand.Create());
+        rootCommand.Add(BackupsCommand.Create());
+        rootCommand.Add(VerifyCommand.Create());
 
         rootCommand.SetAction(_ =>
         {
             Console.WriteLine($"Registry Cleaner {version}");
             Console.WriteLine($"Elevated: {(ElevationGuard.IsElevated() ? "yes" : "no")}");
             Console.WriteLine();
-            Console.WriteLine("Commands: scan, rules, export, plan");
+            Console.WriteLine("Commands: scan, rules, export, plan, backup, backups, verify");
             Console.WriteLine("See docs/UI.md for the full command reference.");
             return 0;
         });

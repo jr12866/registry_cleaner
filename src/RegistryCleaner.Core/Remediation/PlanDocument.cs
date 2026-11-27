@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using RegistryCleaner.Core.Findings;
 using RegistryCleaner.Core.Registry;
 
@@ -169,10 +167,21 @@ public sealed class PlanBuilder
     }
 
     /// <summary>
-    /// Captures the current state of a target's key.
+    /// Captures the current state of a target.
     /// </summary>
+    /// <remarks>
+    /// A key target records every value the key holds, because any of them changing
+    /// means the key is not what the user looked at. A value target records only
+    /// that one value: the other values in the same key are not what is being
+    /// removed, and a change to one of them is not a change to the target.
+    /// </remarks>
     private IReadOnlyList<PlanValue> CaptureValues(RegistryLocation location)
     {
+        if (location.ValueName is not null)
+        {
+            return CaptureValue(location, location.ValueName);
+        }
+
         var key = location.AsKey();
 
         if (!_reader.KeyExists(key))
@@ -184,42 +193,33 @@ public sealed class PlanBuilder
 
         foreach (var valueName in _reader.GetValueNames(key))
         {
-            var value = _reader.GetValue(key.WithValue(valueName));
-            if (value is null)
-            {
-                continue;
-            }
-
-            var sensitive = SensitiveValueNames.Contains(valueName);
-
-            captured.Add(new PlanValue(
-                valueName,
-                value.Value.Kind,
-                value.Value.ByteSize,
-                sensitive ? null : Hash(value.Value)));
+            captured.AddRange(CaptureValue(location, valueName));
         }
 
         return captured;
     }
 
     /// <summary>
-    /// Hashes a value's data.
+    /// Captures one value of a target.
     /// </summary>
-    private static string? Hash(RegistryValue value)
+    private IReadOnlyList<PlanValue> CaptureValue(RegistryLocation location, string valueName)
     {
-        var bytes = value.Data switch
-        {
-            string text => Encoding.UTF8.GetBytes(text),
-            byte[] binary => binary,
-            string[] entries => Encoding.UTF8.GetBytes(string.Join("\0", entries)),
-            _ => Array.Empty<byte>(),
-        };
+        var value = _reader.GetValue(location.AsKey().WithValue(valueName));
 
-        if (bytes.Length == 0)
+        if (value is null)
         {
-            return null;
+            return [];
         }
 
-        return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        var sensitive = SensitiveValueNames.Contains(valueName);
+
+        return
+        [
+            new PlanValue(
+                valueName,
+                value.Value.Kind,
+                value.Value.ByteSize,
+                sensitive ? null : RegistryValueHash.Compute(value.Value)),
+        ];
     }
 }

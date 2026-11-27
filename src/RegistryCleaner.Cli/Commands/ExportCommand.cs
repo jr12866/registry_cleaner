@@ -1,4 +1,5 @@
 using System.CommandLine;
+using RegistryCleaner.Core.Journaling;
 using RegistryCleaner.Core.Reporting;
 using RegistryCleaner.Core.Registry;
 using RegistryCleaner.Core.Safety;
@@ -188,6 +189,18 @@ internal static class ExportCommand
             : HtmlReportWriter.ToHtml(filtered);
 
         File.WriteAllText(outputPath, content);
+
+        var journal = new ActionJournal();
+        journal.Record(
+            "export",
+            JournalEntry.OutcomeOk,
+            id: journal.JournalId,
+            message: $"A {resolvedFormat} report for {findings.Count} finding(s) was written to {outputPath}.");
+
+        if (journal.Error is not null)
+        {
+            Console.Error.WriteLine($"The journal could not be written: {journal.Error}");
+        }
 
         Console.WriteLine($"Wrote {findings.Count} findings to {outputPath}");
         Console.WriteLine($"  Format: {resolvedFormat} · scan {result.StartedAt:yyyy-MM-dd HH:mm:ss} · " +

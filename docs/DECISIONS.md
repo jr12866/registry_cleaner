@@ -717,3 +717,68 @@ evidence, and the safety guard applies to them like any other.
 - The cost of the survey is visible to the user who asks for it, instead of being paid by
   everyone.
 - `RuleCatalog.All` holds every rule; `RuleCatalog.Default` holds the ones that run.
+
+
+---
+
+## ADR-025
+
+**The `.reg` file covers the native registry view only; the manifest holds every view**
+
+**Context.** The same registry path can exist in both the 32-bit and the 64-bit view with
+different contents. On the reference machine, `HKCR\CLSID\{049712A5-…}\InProcServer32` exists in
+both: the 32-bit view holds the 32-bit updater's path, the 64-bit view holds the 64-bit one. The
+`.reg` format has one section per path and **no way to say which view a section belongs to** — the
+Registry Editor always writes the native view.
+
+The first implementation wrote both views into the file and let the last capture win. The
+verification then failed, correctly: the file said one thing and the manifest said another, and
+there was no honest way to make them agree.
+
+**Decision.** The `.reg` file holds the **native view** only. A target in the 32-bit view is
+recorded in `manifest.json` and not in `backup.reg`. The manifest is the authoritative record and
+is what `restore` reads, restoring through the registry API with the view the manifest records.
+
+**Alternatives considered.**
+- *Write both views and let one win* — rejected. The file would silently restore the wrong
+  contents for one of the two, and the user would have no way to tell.
+- *Write 32-bit targets under a `WOW6432Node` path* — rejected. The Registry Editor would import
+  that path into the native view as a literal key named `WOW6432Node`, creating a key that does
+  not belong there.
+- *Drop the 32-bit targets from the backup entirely* — rejected. The manifest can hold them
+  exactly, and the tool's own restore can put them back.
+
+**Consequences.**
+- The `.reg` file is always importable and always means what it says.
+- A user who restores by hand with the Registry Editor recovers the native-view targets; the
+  32-bit ones are restored by `rc restore`.
+- `BackupEntry.IsInRegFile` states the rule, and the verifier checks the file only against the
+  entries it covers.
+
+---
+
+## ADR-026
+
+**The `.reg` format is verified against the Registry Editor, not against the documentation**
+
+**Context.** The `.reg` format has several spellings that look right and are not accepted. The
+first writer used `qword:000000000000002a` for a 64-bit integer and `hex(2)` without a terminator.
+Importing the file with the real Registry Editor dropped the 64-bit value **silently** — no error,
+no warning, the value simply was not there afterwards. `hex(q):` is dropped the same way, and
+`hex(d):` imports as `REG_NONE` rather than as a 32-bit integer.
+
+**Decision.** The writer uses only the forms the Registry Editor actually imports: `hex(b)` with
+eight bytes for a 64-bit integer, `dword:` for a 32-bit one, `hex:` for binary data whatever its
+length, `hex(2)` for an expand-string, and `hex(7)` for a multi-string. The reader accepts
+everything the Registry Editor writes, including `hex(b)`, `hex(d)`, and `hex(q)`.
+
+**Alternatives considered.**
+- *Follow the published format documentation* — rejected. The documentation lists forms the
+  importer does not accept, and a backup that imports with holes in it is not a backup.
+- *Write the file as UTF-8 or ANSI* — rejected long ago: the Registry Editor refuses both.
+
+**Consequences.**
+- The format was checked by exporting a key with `reg export`, writing the same key with this
+  tool, importing both, and comparing the resulting registry bytes: **identical**.
+- The writer's comments record which forms are accepted, so the next person does not have to
+  rediscover them by breaking a file.

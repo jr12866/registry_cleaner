@@ -156,6 +156,33 @@ have it mean "yes to everything". A script that intends S4 cleanup must say so e
 
 `%ProgramData%` is chosen because it is readable and writable by an administrator and survives per-user profile changes. Backups are never stored in `%TEMP%`.
 
+### The journal
+
+The journal is one JSON object per line — JSON Lines — under `Journals\<id>.jsonl`.
+
+It is append-only and flushed to disk on every entry. A journal that can be edited is not evidence of
+anything, and a journal that is still sitting in a buffer when the machine crashes is not a record of
+anything either.
+
+A line that was written is a line that can be read. A line that was half-written by a crash is one bad
+line at the end of the file, not a corrupt document: the reader skips a line it cannot parse and
+reports the rest.
+
+Each entry records the action, the target, the rule that produced the finding, the evidence the user
+was shown, and the outcome — including the ones that failed or were skipped:
+
+```jsonc
+{"timestampUtc":"2026-11-26T20:53:15.2282934+00:00","action":"backup","outcome":"ok",
+ "id":"20261126-205314-6797","message":"Captured 297 target(s) into C:\\ProgramData\\…"}
+```
+
+Nothing that could be a secret is recorded. The entries are about registry paths and file names.
+
+**A journal that cannot be written is fatal for the commands that change something, and a warning
+for the ones that do not** (ADR-018). A machine that will not let the tool write to `%ProgramData%`
+should still be scannable; a machine on which the tool is about to remove registry keys should not
+be able to remove them unrecorded.
+
 ## 6. Backup and restore
 
 ### 6.1 Backup contents
@@ -187,17 +214,46 @@ registry backup format a user can restore with tools that already exist on their
       "confidence": 95,
       "evidence": "InstallLocation 'C:\\Program Files\\Contoso Widget Suite\\' does not exist",
       "originalValues": [
-        { "name": "", "kind": "REG_SZ", "data": "Contoso Widget Suite" },
-        { "name": "InstallLocation", "kind": "REG_EXPAND_SZ", "data": "%ProgramFiles%\\Contoso Widget Suite\\" }
+        { "name": "", "kind": "REG_SZ", "string": "Contoso Widget Suite" },
+        { "name": "InstallLocation", "kind": "REG_EXPAND_SZ", "string": "%ProgramFiles%\\Contoso Widget Suite\\" }
       ],
-      "subKeyNames": ["SubKey1"]
+      "subKeyNames": ["SubKey1"],
+      "capturedKeys": [
+        {
+          "keyPath": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{7A3B…}",
+          "values": [
+            { "name": "", "kind": "REG_SZ", "string": "Contoso Widget Suite" }
+          ]
+        }
+      ],
+      "state": "Captured"
     }
   ]
 }
 ```
 
 Binary values are base64-encoded. `REG_MULTI_SZ` preserves order. `REG_EXPAND_SZ` retains the
-unexpanded string.
+unexpanded string. A value's payload is kept in the form it was read in — never re-encoded into a
+string, because a string that is parsed back into a number is a string that can be parsed back wrong.
+
+`state` records what the writer found when it captured the target:
+
+| State | Meaning | What the apply step does |
+|-------|---------|--------------------------|
+| `Captured` | The target was there and matched what the plan recorded | Removes it |
+| `Missing` | The target has already gone; there was nothing to capture | Skips it, and says so |
+| `Changed` | The target is still there but no longer matches the plan | Skips it, and says so — the user never saw this state |
+
+The backup holds the target **as it is at the moment of the backup**, not as the plan described it.
+A key target is captured whole, with every key beneath it, because restoring a deleted key means
+restoring its subtree.
+
+**The `.reg` file covers the native view only.** The format has no way to say which registry view a
+key belongs to — the Registry Editor always writes the native one. A target that lives in the 32-bit
+view is therefore recorded in `manifest.json` and not in `backup.reg`. This is not a loss of fidelity:
+the manifest is what the tool restores from, and it restores through the registry API with the right
+view. Importing a 32-bit key into the native view would put it back in the wrong place, which is
+worse than leaving it out.
 
 ### 6.2 Backup verification
 
@@ -205,10 +261,17 @@ After writing, the tool re-reads `backup.reg` and `manifest.json` and checks:
 - the file parses and every `entries[]` record is present and well-formed;
 - the entry count matches the intended removal count;
 - the SHA-256 of `backup.reg` matches the value recorded in `manifest.json`;
-- every value type in the manifest is a supported type for restoration.
+- every value type in the manifest is a supported type for restoration;
+- and the check that matters most: the `.reg` file still parses, and still holds the values the
+  manifest describes — the same type, the same bytes.
+
+The last check is a round trip through an **independent parser**, not a mirror of the writer. A
+verifier that reuses the writer's own assumptions proves nothing about the file that the Registry
+Editor would actually read.
 
 Any failure → abort the apply, remove the incomplete backup directory, and report. **Zero removals
-occur.**
+occur.** A backup that failed verification is deleted, never kept: a half-written backup is worse
+than no backup, because it looks like a safety net that is not there.
 
 ### 6.3 Restore
 
