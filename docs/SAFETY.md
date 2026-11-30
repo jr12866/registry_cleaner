@@ -141,6 +141,15 @@ Even for unprotected paths, these rules are restricted:
 The CLI requires a separate flag per elevated tier so a script cannot accidentally pass `--yes` and
 have it mean "yes to everything". A script that intends S4 cleanup must say so explicitly.
 
+Asked rather than told, the command line escalates the same way: a yes/no question for `S1` and
+`S2`, the word `YES` for `S3`, and the word `REMOVE` for `S4`. The answer fills the same
+authorizations the flags fill, and the rule that maps a tier onto an authorization lives in one
+place — `ApplyPolicy.MissingAuthorizations` — so that the question asked and the check made cannot
+drift apart.
+
+An apply whose highest tier is not authorized removes **nothing at all**, not even the lower tiers
+in the same selection.
+
 ### Backup directory
 
 ```

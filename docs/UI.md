@@ -96,8 +96,8 @@ type only, and is not hashed either.
 ## 1.5 `rc apply`
 
 ```
-rc apply --plan <file> [--yes]
-rc apply --severity <tier> [--rule <id>]... [--yes]
+rc apply --plan <file> [--yes] [--accept-moderate] [--accept-high] [--dry-run]
+rc apply --severity <tier> [--rule <id>]... [--yes] [--accept-moderate] [--accept-high] [--dry-run]
 ```
 
 Requires elevation (exit `3` otherwise), passes the system state guard (`SAFETY.md` §7), writes and
@@ -105,7 +105,7 @@ verifies a backup, then removes only the selected targets.
 
 | Option | Description |
 |--------|-------------|
-| `--yes` | Skip the interactive prompt |
+| `--yes` | Skip the interactive prompt. Never authorizes `S3` or `S4` work on its own |
 | `--accept-moderate` | Required to apply any `S3` finding |
 | `--accept-high` | Required to apply any `S4` finding |
 | `--dry-run` | Perform everything except the removals — useful for validating a plan |
@@ -113,21 +113,35 @@ verifies a backup, then removes only the selected targets.
 The flags are cumulative and deliberate: `--yes` alone never authorizes `S3` or `S4` work. A script
 must state its intent explicitly for each elevated tier.
 
+Without `--yes`, the command asks, and the question escalates with the highest tier in the
+selection (`SAFETY.md` §5): a yes/no question for `S1` and `S2`, the word `YES` for `S3`, and the
+word `REMOVE` for `S4`.
+
+An apply with neither a plan file nor a filter is refused: it would otherwise remove everything the
+scan finds. A `--dry-run` still requires elevation, because it writes the backup to `%ProgramData%`.
+
+Before each target is removed, the guard is consulted again and the target is compared with the
+state the plan recorded. A target that has changed since the review is skipped and reported, not
+removed (`SAFETY.md` §6.1).
+
 **Output on success:**
 
 ```
-Applied 12 removals from backup 20261120-204312-a41f
-  Removed   9  S1
-  Removed   3  S2
-  Skipped   0
-  Failed    0
+Applied 12 removal(s) from backup 20261120-204312-a41f
+  S1   9
+  S2   3
+  Skipped 0
+  Failed  0
 
 Backup:  C:\ProgramData\RegistryCleaner\Backups\20261120-204312-a41f\backup.reg
 Undo:    rc restore 20261120-204312-a41f
 ```
 
-**Exit codes:** `0` success, `2` error, `3` elevation required, `4` nothing selected,
-`5` blocked by system state, `6` partial completion (see the journal).
+Skipped and failed targets are listed individually, with the reason each one was not removed.
+
+**Exit codes:** `0` success, `2` error (including an apply that was not authorized), `3` elevation
+required, `4` nothing selected, `5` blocked by system state, `6` partial completion (see the
+journal).
 
 ## 1.6 `rc restore`
 

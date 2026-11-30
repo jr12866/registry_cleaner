@@ -80,8 +80,8 @@ C:\git\registry_cleaner\
 │   │   │   ├── ProtectedPaths.cs
 │   │   │   ├── GuardResult.cs
 │   │   │   ├── ElevationGuard.cs
-│   │   │   ├── SystemStateGuard.cs            # M3
-│   │   │   ├── ConfirmationPolicy.cs          # M3
+│   │   │   ├── SystemStateGuard.cs            # M3 — the SAFETY §7 conditions
+│   │   │   ├── ConfirmationPolicy.cs          # M3 — (planned; the rules live in ApplyPolicy today)
 │   │   │   └── PathNormalization\
 │   │   │       ├── RegistryPathNormalizer.cs
 │   │   │       ├── IPathAliasResolver.cs
@@ -92,6 +92,7 @@ C:\git\registry_cleaner\
 │   │   │   ├── PlanReader.cs                  # M3 — reads a plan back
 │   │   │   ├── IRegistryWriter.cs
 │   │   │   ├── RegistryWriter.cs
+│   │   │   ├── IBackupWriter.cs               # M3 — the seam the apply engine depends on
 │   │   │   ├── BackupWriter.cs                # M3 — captures the targets and writes the backup
 │   │   │   ├── BackupManifest.cs              # M3 — what the backup holds
 │   │   │   ├── BackupManifestSerializer.cs    # M3 — manifest file I/O
@@ -100,11 +101,12 @@ C:\git\registry_cleaner\
 │   │   │   ├── RegFileExporter.cs             # M3 — writes the .reg file
 │   │   │   ├── RegFileReader.cs               # M3 — reads it back, independently
 │   │   │   ├── RestoreService.cs
-│   │   │   └── ApplyEngine.cs
+│   │   │   └── ApplyEngine.cs                 # M3 — removes what a plan names
 │   │   ├── Reporting\
 │   │   │   ├── JsonReportWriter.cs
 │   │   │   └── HtmlReportWriter.cs            # M2 — the self-contained HTML report
 │   │   ├── Journaling\
+│   │   │   ├── IAuditJournal.cs                # M3 — the seam the apply engine depends on
 │   │   │   ├── AuditJournal.cs                # M3 — the append-only JSONL journal
 │   │   │   └── JournalEntry.cs                # M3 — one recorded action
 │   │   ├── Registry\

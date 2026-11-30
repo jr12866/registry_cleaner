@@ -18,7 +18,7 @@ namespace RegistryCleaner.Cli.Commands;
 /// a reason to stop, because the journal is the record of what was done.
 /// </para>
 /// </remarks>
-internal sealed class ActionJournal
+internal sealed class ActionJournal : IAuditJournal
 {
     private readonly AuditJournal? _journal;
     private readonly bool _required;
@@ -82,17 +82,7 @@ internal sealed class ActionJournal
         string? evidence = null,
         string? message = null)
     {
-        if (_journal is null)
-        {
-            if (_required)
-            {
-                throw new IOException($"The journal could not be opened: {_error}");
-            }
-
-            return;
-        }
-
-        var entry = new JournalEntry(
+        Write(new JournalEntry(
             DateTimeOffset.UtcNow,
             action,
             outcome,
@@ -102,7 +92,24 @@ internal sealed class ActionJournal
             risk,
             confidence,
             evidence,
-            message);
+            message));
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="IOException">
+    /// The entry could not be written, and the journal is required.
+    /// </exception>
+    public void Write(JournalEntry entry)
+    {
+        if (_journal is null)
+        {
+            if (_required)
+            {
+                throw new IOException($"The journal could not be opened: {_error}");
+            }
+
+            return;
+        }
 
         if (!_journal.TryWrite(entry, out var error))
         {

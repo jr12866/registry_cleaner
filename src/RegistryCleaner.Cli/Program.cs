@@ -35,13 +35,14 @@ internal static class Program
         rootCommand.Add(BackupCommand.Create());
         rootCommand.Add(BackupsCommand.Create());
         rootCommand.Add(VerifyCommand.Create());
+        rootCommand.Add(ApplyCommand.Create());
 
         rootCommand.SetAction(_ =>
         {
             Console.WriteLine($"Registry Cleaner {version}");
             Console.WriteLine($"Elevated: {(ElevationGuard.IsElevated() ? "yes" : "no")}");
             Console.WriteLine();
-            Console.WriteLine("Commands: scan, rules, export, plan, backup, backups, verify");
+            Console.WriteLine("Commands: scan, rules, export, plan, backup, backups, verify, apply");
             Console.WriteLine("See docs/UI.md for the full command reference.");
             return 0;
         });

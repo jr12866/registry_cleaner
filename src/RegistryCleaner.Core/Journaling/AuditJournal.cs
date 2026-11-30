@@ -19,7 +19,7 @@ namespace RegistryCleaner.Core.Journaling;
 /// is not evidence of anything.
 /// </para>
 /// </remarks>
-public sealed class AuditJournal
+public sealed class AuditJournal : IAuditJournal
 {
     private static readonly JsonSerializerOptions Options = new()
     {

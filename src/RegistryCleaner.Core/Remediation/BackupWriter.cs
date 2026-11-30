@@ -24,7 +24,7 @@ namespace RegistryCleaner.Core.Remediation;
 /// value.
 /// </para>
 /// </remarks>
-public sealed class BackupWriter
+public sealed class BackupWriter : IBackupWriter
 {
     /// <summary>The name of the <c>.reg</c> file inside a backup directory.</summary>
     public const string RegFileName = "backup.reg";
