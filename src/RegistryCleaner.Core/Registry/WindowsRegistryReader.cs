@@ -90,7 +90,7 @@ public sealed class WindowsRegistryReader : IRegistryReader, IRegistryTreeWalker
         var results = new List<RegistryLocation>();
         var snapshots = new Dictionary<string, KeySnapshot>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var probe in HivePlan.For(root))
+        foreach (var probe in RegistryHivePlan.For(root))
         {
             Walk(probe, root, maxDepth, skipTopLevelNames, snapshots, results);
         }
@@ -111,7 +111,7 @@ public sealed class WindowsRegistryReader : IRegistryReader, IRegistryTreeWalker
     /// so that later rule reads do not have to hit the registry again.
     /// </summary>
     private void Walk(
-        HiveProbe probe,
+        RegistryHiveProbe probe,
         RegistryLocation root,
         int maxDepth,
         IReadOnlySet<string>? skipTopLevelNames,
@@ -256,7 +256,7 @@ public sealed class WindowsRegistryReader : IRegistryReader, IRegistryTreeWalker
     {
         KeySnapshot? merged = null;
 
-        foreach (var probe in HivePlan.For(location))
+        foreach (var probe in RegistryHivePlan.For(location))
         {
             var snapshot = ReadOne(probe, location.KeyPath);
             merged = merged is null ? snapshot : merged.Merge(snapshot);
@@ -268,7 +268,7 @@ public sealed class WindowsRegistryReader : IRegistryReader, IRegistryTreeWalker
     /// <summary>
     /// Reads one hive's view of a key.
     /// </summary>
-    private KeySnapshot? ReadOne(HiveProbe probe, string keyPath)
+    private KeySnapshot? ReadOne(RegistryHiveProbe probe, string keyPath)
     {
         using var baseKey = OpenBaseKey(probe.Hive, probe.View);
         if (baseKey is null)
@@ -433,50 +433,6 @@ public sealed class WindowsRegistryReader : IRegistryReader, IRegistryTreeWalker
 
     private static string CacheKey(RegistryLocation location) =>
         $"{location.Hive}|{location.View}|{RegistryPathNormalizer.Normalize(location.KeyPath)}";
-
-    /// <summary>
-    /// One hive's contribution to a location.
-    /// </summary>
-    /// <param name="Hive">The root hive to open.</param>
-    /// <param name="BasePath">The path inside the hive to open before the location's own path.</param>
-    /// <param name="View">The view to read.</param>
-    private readonly record struct HiveProbe(RegistryHive Hive, string BasePath, RegistryViewScope View);
-
-    /// <summary>
-    /// Works out which physical keys make up a location.
-    /// </summary>
-    private static class HivePlan
-    {
-        /// <summary>
-        /// Returns the probes for a location, in precedence order.
-        /// </summary>
-        /// <remarks>
-        /// For a merged <c>HKEY_CLASSES_ROOT</c> location the per-user store comes last,
-        /// so its values win the merge — which is how the real merged view behaves.
-        /// </remarks>
-        public static IReadOnlyList<HiveProbe> For(RegistryLocation location)
-        {
-            switch (location.Hive)
-            {
-                case RegistryHive.HKEY_CLASSES_ROOT when location.View == RegistryViewScope.Registry32:
-                    return
-                    [
-                        new HiveProbe(RegistryHive.HKEY_LOCAL_MACHINE, @"SOFTWARE\Classes\Wow6432Node", RegistryViewScope.Registry64),
-                        new HiveProbe(RegistryHive.HKEY_CURRENT_USER, @"Software\Classes\Wow6432Node", RegistryViewScope.Registry64),
-                    ];
-
-                case RegistryHive.HKEY_CLASSES_ROOT:
-                    return
-                    [
-                        new HiveProbe(RegistryHive.HKEY_LOCAL_MACHINE, @"SOFTWARE\Classes", RegistryViewScope.Registry64),
-                        new HiveProbe(RegistryHive.HKEY_CURRENT_USER, @"Software\Classes", RegistryViewScope.Registry64),
-                    ];
-
-                default:
-                    return [new HiveProbe(location.Hive, string.Empty, location.View)];
-            }
-        }
-    }
 
     /// <summary>
     /// The cached contents of one key.
