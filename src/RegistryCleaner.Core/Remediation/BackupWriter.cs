@@ -193,7 +193,10 @@ public sealed class BackupWriter : IBackupWriter
             planEntry.Evidence,
             [backupValue],
             [],
-            [new CapturedKey(planEntry.KeyPath, [backupValue])],
+            [new CapturedKey(
+                planEntry.KeyPath,
+                [backupValue],
+                CaptureStores(planEntry.Hive, planEntry.View, planEntry.KeyPath, [backupValue], theKeyItself: false))],
             state);
 
         var regKey = new RegFileKey(FullPath(planEntry.Hive, planEntry.KeyPath), [ToRegFileValue(backupValue)]);
@@ -237,7 +240,12 @@ public sealed class BackupWriter : IBackupWriter
         {
             var backupValues = values.Select(ToBackupValue).ToArray();
 
-            captured.Add(new CapturedKey(path, backupValues));
+            // Where the key physically lives, and what each store held on its own.
+            // Without this a restore cannot tell the machine's class store from the
+            // user's, and puts the key back in the wrong one.
+            var stores = CaptureStores(planEntry.Hive, planEntry.View, path, backupValues, theKeyItself: true);
+
+            captured.Add(new CapturedKey(path, backupValues, stores));
             regKeys.Add(new RegFileKey(FullPath(planEntry.Hive, path), backupValues.Select(ToRegFileValue).ToArray()));
 
             if (path.Equals(planEntry.KeyPath, StringComparison.OrdinalIgnoreCase))
@@ -269,6 +277,64 @@ public sealed class BackupWriter : IBackupWriter
             state);
 
         return (entry, regKeys);
+    }
+
+    /// <summary>
+    /// Captures where a key physically lives, and what each store held.
+    /// </summary>
+    /// <param name="hive">The hive the key was read from.</param>
+    /// <param name="view">The registry view it was read in.</param>
+    /// <param name="keyPath">The key's path, relative to the hive.</param>
+    /// <param name="captured">The values the backup captured for this target.</param>
+    /// <param name="theKeyItself">
+    /// Whether the key itself is part of what was removed. It is for a key target,
+    /// and not for a value target: a value target removes one value out of a key, and
+    /// the rest of that key's values are none of the backup's business.
+    /// </param>
+    /// <remarks>
+    /// <para>
+    /// For most keys this is one store: the key itself. For a key under
+    /// <c>HKEY_CLASSES_ROOT</c> it is whichever of the two class stores holds the
+    /// key — or both, if the key is in both.
+    /// </para>
+    /// <para>
+    /// A store records <b>the captured values it holds, with its own data</b>. The
+    /// captured values are what the machine shows, which for a merged hive is the
+    /// union of the stores' values; what each store held on its own is the truth the
+    /// restore needs. A store that holds none of them is left out, unless the key
+    /// itself is what was removed.
+    /// </para>
+    /// </remarks>
+    private IReadOnlyList<BackupStore> CaptureStores(
+        RegistryHive hive,
+        RegistryViewScope view,
+        string keyPath,
+        IReadOnlyList<BackupValue> captured,
+        bool theKeyItself)
+    {
+        var location = new RegistryLocation(hive, keyPath, null, view);
+        var names = captured.Select(value => value.Name).ToArray();
+
+        var stores = new List<BackupStore>();
+
+        foreach (var store in RegistryStores.For(location, _reader))
+        {
+            var held = store.Values
+                .Where(value => names.Contains(value.Name, StringComparer.OrdinalIgnoreCase))
+                .Select(ToBackupValue)
+                .ToArray();
+
+            if (held.Length == 0 && !theKeyItself)
+            {
+                // The store does not hold what was removed. Recreating the key there
+                // would create something that was never there.
+                continue;
+            }
+
+            stores.Add(new BackupStore(store.Hive, store.KeyPath, store.View, held));
+        }
+
+        return stores;
     }
 
     /// <summary>

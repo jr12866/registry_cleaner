@@ -256,7 +256,7 @@ public sealed class ApplyEngineTests : IDisposable
             reader,
             writer,
             Plan(reader, [KeyFinding("F-0014", @"Software\Contoso\Changed")]),
-            backupWriter: new MutatingBackupWriter(reader, @"Software\Contoso\Changed"));
+            backupWriter: new MutatingBackupWriter(reader, @"Software\Contoso\Changed", _directory));
 
         Assert.Empty(writer.Calls);
         var item = Assert.Single(result.Items);
@@ -413,11 +413,15 @@ public sealed class ApplyEngineTests : IDisposable
         private readonly string _keyPath;
         private readonly BackupWriter _inner;
 
-        public MutatingBackupWriter(IRegistryReader reader, string keyPath)
+        public MutatingBackupWriter(IRegistryReader reader, string keyPath, string rootDirectory)
         {
             _reader = reader;
             _keyPath = keyPath;
-            _inner = new BackupWriter(reader);
+
+            // The root directory matters: without it the backup goes to the real
+            // %ProgramData%\RegistryCleaner\Backups, and every run of the test suite
+            // leaves a folder there.
+            _inner = new BackupWriter(reader, rootDirectory);
         }
 
         public BackupResult Write(

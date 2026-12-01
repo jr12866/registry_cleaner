@@ -72,6 +72,66 @@ public sealed class BackupWriterTests : IDisposable
     }
 
     [Fact]
+    public void TheManifestRecordsWhereTheKeyPhysicallyLives()
+    {
+        var reader = new FakeRegistryReader();
+        reader.AddString(RegistryHive.HKEY_CURRENT_USER, @"Software\Contoso\Widget", "Name", "Contoso Widget");
+
+        var result = Write(reader, UserTarget(@"Software\Contoso\Widget"));
+
+        var entry = Assert.Single(result.Manifest.Entries);
+        var captured = Assert.Single(entry.CapturedKeys);
+
+        // Without this, a restore cannot tell the machine's class store from the
+        // user's, and puts the key back in the wrong one.
+        var store = Assert.Single(captured.Stores!);
+        Assert.Equal(RegistryHive.HKEY_CURRENT_USER, store.Hive);
+        Assert.Equal(@"Software\Contoso\Widget", store.KeyPath);
+        Assert.Equal(RegistryViewScope.Registry64, store.View);
+        Assert.Equal("Contoso Widget", Assert.Single(store.Values).String);
+    }
+
+    [Fact]
+    public void AValueTargetCapturesOnlyItsOwnValue()
+    {
+        var reader = new FakeRegistryReader();
+        reader.AddString(RegistryHive.HKEY_CURRENT_USER, @"Software\Contoso\Widget", "Name", "Contoso Widget");
+        reader.AddString(RegistryHive.HKEY_CURRENT_USER, @"Software\Contoso\Widget", "Other", "Something Else");
+
+        var result = Write(reader, UserValueTarget(@"Software\Contoso\Widget", "Name"));
+
+        var captured = Assert.Single(Assert.Single(result.Manifest.Entries).CapturedKeys);
+
+        Assert.Equal("Name", Assert.Single(captured.Values).Name);
+
+        // Only the value that was removed. The rest of the key's values are none of
+        // the backup's business, and a restore that put them back would overwrite
+        // whatever the user has written since.
+        var store = Assert.Single(captured.Stores!);
+        Assert.Equal("Name", Assert.Single(store.Values).Name);
+    }
+
+    [Fact]
+    public void TheStoresSurviveTheRoundTripThroughJson()
+    {
+        var reader = new FakeRegistryReader();
+        reader.AddString(RegistryHive.HKEY_CURRENT_USER, @"Software\Contoso\Widget", "Name", "Contoso Widget");
+
+        var result = Write(reader, UserTarget(@"Software\Contoso\Widget"));
+
+        var manifest = BackupManifestSerializer.Read(result.ManifestPath);
+
+        Assert.Equal(BackupManifest.CurrentSchemaVersion, manifest.SchemaVersion);
+
+        var captured = Assert.Single(Assert.Single(manifest.Entries).CapturedKeys);
+
+        var store = Assert.Single(captured.Stores!);
+        Assert.Equal(RegistryHive.HKEY_CURRENT_USER, store.Hive);
+        Assert.Equal(@"Software\Contoso\Widget", store.KeyPath);
+        Assert.Equal("Contoso Widget", Assert.Single(store.Values).String);
+    }
+
+    [Fact]
     public void AKeyTargetIsCapturedWithItsWholeSubtree()
     {
         var reader = new FakeRegistryReader();
@@ -248,6 +308,42 @@ public sealed class BackupWriterTests : IDisposable
         null,
         RegistryViewScope.Registry64,
         FindingKind.Key,
+        RiskTier.Low,
+        95,
+        "summary",
+        "evidence",
+        0,
+        []);
+
+    /// <summary>
+    /// Builds a plan entry that targets a key under the current user.
+    /// </summary>
+    private static PlanEntry UserTarget(string keyPath) => new(
+        "F-0001",
+        "R-001",
+        RegistryHive.HKEY_CURRENT_USER,
+        keyPath,
+        null,
+        RegistryViewScope.Registry64,
+        FindingKind.Key,
+        RiskTier.Low,
+        95,
+        "summary",
+        "evidence",
+        0,
+        []);
+
+    /// <summary>
+    /// Builds a plan entry that targets a value under the current user.
+    /// </summary>
+    private static PlanEntry UserValueTarget(string keyPath, string valueName) => new(
+        "F-0001",
+        "R-001",
+        RegistryHive.HKEY_CURRENT_USER,
+        keyPath,
+        valueName,
+        RegistryViewScope.Registry64,
+        FindingKind.Value,
         RiskTier.Low,
         95,
         "summary",

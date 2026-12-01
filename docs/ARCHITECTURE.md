@@ -110,7 +110,8 @@ C:\git\registry_cleaner\
 │   │   │   ├── AuditJournal.cs                # M3 — the append-only JSONL journal
 │   │   │   └── JournalEntry.cs                # M3 — one recorded action
 │   │   ├── Registry\
-│   │   │   └── RegistryValueHash.cs           # M3 — one canonical hash for a value
+│   │   │   ├── RegistryValueHash.cs           # M3 — one canonical hash for a value
+│   │   │   └── RegistryStores.cs              # M3 — which physical keys a logical key occupies
 │   │   └── Configuration\
 │   │       ├── CleanerOptions.cs
 │   │       └── RegistryCleanerPaths.cs        # M3 — where the tool keeps its files

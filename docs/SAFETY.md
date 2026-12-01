@@ -203,7 +203,7 @@ registry backup format a user can restore with tools that already exist on their
 
 ```jsonc
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "backupId": "20261120-204312-a41f",
   "createdUtc": "2026-11-20T20:43:12Z",
   "machine": "DESKTOP-ABC",
@@ -214,12 +214,12 @@ registry backup format a user can restore with tools that already exist on their
     {
       "id": "F-20261120-0031",
       "ruleId": "R-001",
-      "hive": "HKEY_LOCAL_MACHINE",
+      "hive": 0,                    // 0 = HKEY_LOCAL_MACHINE, 1 = HKEY_CURRENT_USER, 2 = HKEY_CLASSES_ROOT
       "keyPath": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{7A3B…}",
       "valueName": null,
-      "view": "Registry64",
-      "kind": "Key",
-      "risk": "Low",
+      "view": 1,                   // 0 = Default, 1 = Registry64, 2 = Registry32
+      "kind": 0,                   // 0 = Key, 1 = Value
+      "risk": 1,                   // 0 = Safe, 1 = Low, 2 = Moderate, 3 = High, 4 = Critical
       "confidence": 95,
       "evidence": "InstallLocation 'C:\\Program Files\\Contoso Widget Suite\\' does not exist",
       "originalValues": [
@@ -232,14 +232,39 @@ registry backup format a user can restore with tools that already exist on their
           "keyPath": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{7A3B…}",
           "values": [
             { "name": "", "kind": "REG_SZ", "string": "Contoso Widget Suite" }
+          ],
+          "stores": [
+            {
+              "hive": 0,
+              "keyPath": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{7A3B…}",
+              "view": 1,
+              "values": [
+                { "name": "", "kind": "REG_SZ", "string": "Contoso Widget Suite" }
+              ]
+            }
           ]
         }
       ],
-      "state": "Captured"
+      "state": 0                   // 0 = Captured, 1 = Missing, 2 = Changed
     }
   ]
 }
 ```
+
+The enums are written as numbers, not as names. A manifest that says `"hive": 2` is
+unreadable by eye but exact; a manifest that says `"hive": "HKEY_CLASSES_ROOT"` is readable
+and would break the day an enum grew a value in the middle.
+
+**`values` is what the machine shows. `stores` is where it actually is.** For most keys the
+two are the same, because the key lives in one place. For a key under `HKEY_CLASSES_ROOT`
+they are not: that hive is a merged view over `HKLM\SOFTWARE\Classes` and
+`HKCU\Software\Classes`, and the merged view cannot say which store a key came from — or
+what the other one held. The stores say both, each with its own values, so that a restore
+puts the key back in the store it came from, with the data that store held.
+
+A store is recorded when it holds what was removed: the key itself for a key target, the
+value for a value target. A store that holds neither is left out, because recreating a key
+there would create something that was never there.
 
 Binary values are base64-encoded. `REG_MULTI_SZ` preserves order. `REG_EXPAND_SZ` retains the
 unexpanded string. A value's payload is kept in the form it was read in — never re-encoded into a
@@ -263,6 +288,17 @@ view is therefore recorded in `manifest.json` and not in `backup.reg`. This is n
 the manifest is what the tool restores from, and it restores through the registry API with the right
 view. Importing a 32-bit key into the native view would put it back in the wrong place, which is
 worse than leaving it out.
+
+### 6.1.1 Manifest versions
+
+| Version | What it records | Who can read it |
+|---------|-----------------|-----------------|
+| 1 | The target, the values the machine shows, and whether it changed since the plan | This tool, and the tool that wrote it |
+| 2 | The above, plus the physical store of every captured key and that store's own values | This tool, and the tool that wrote it |
+
+A version 1 manifest is still restored, and still verifies. It simply does not say where a key
+lived, so a restore from one puts the key back through its logical location — the only thing it
+can do. A manifest of a version this tool does not read is refused (ADR-028).
 
 ### 6.2 Backup verification
 
@@ -293,9 +329,14 @@ than no backup, because it looks like a safety net that is not there.
 3. Recreates each parent key if it is missing, shallowest first: a parent has to exist before its
    child can be written.
 4. Restores each value with its exact original type and data.
-5. Restores subkey names for keys that were removed wholesale.
-6. Journal each restored item.
-7. Does **not** delete the backup afterward; the backup is archived and the user is told it can be
+5. **Puts each key back in the store it came from.** A key under `HKEY_CLASSES_ROOT` can live in
+   the machine's class store or in the user's; the backup records which, and the restore uses it. A
+   registration that belonged to one user does not come back registered for everybody. Each store
+   gets the values *that store* held, not the merged view's — a value that existed in one store
+   only is not written into the other.
+6. Restores subkey names for keys that were removed wholesale.
+7. Journal each restored item.
+8. Does **not** delete the backup afterward; the backup is archived and the user is told it can be
    removed manually.
 
 Restore is idempotent: running it twice produces the same result.

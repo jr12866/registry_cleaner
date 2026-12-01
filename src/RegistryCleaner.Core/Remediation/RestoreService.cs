@@ -157,6 +157,14 @@ public sealed class RestoreBackupException : Exception
 /// with a copy of something they never looked at.
 /// </para>
 /// <para>
+/// <b>It puts each key back where it came from.</b> A key under
+/// <c>HKEY_CLASSES_ROOT</c> can live in the machine's class store or in the user's,
+/// and the merged view the machine shows cannot say which. The backup records the
+/// physical store of every key it captured, and the restore puts it back in that
+/// store — not in the first one the hive plan names. A key that was registered for
+/// one user does not come back registered for everybody.
+/// </para>
+/// <para>
 /// <b>It does not delete the backup.</b> The backup is the archive; the user is told it
 /// can be removed by hand.
 /// </para>
@@ -221,12 +229,12 @@ public sealed class RestoreService
                 $"The manifest could not be read: {ex.Message}");
         }
 
-        if (manifest.SchemaVersion != BackupManifest.CurrentSchemaVersion)
+        if (!BackupManifest.IsSupportedSchemaVersion(manifest.SchemaVersion))
         {
             throw new RestoreBackupException(
                 RestoreBackupFailure.WrongSchema,
                 $"The manifest is format version {manifest.SchemaVersion}, and this tool reads " +
-                $"version {BackupManifest.CurrentSchemaVersion}.");
+                $"version 1 or {BackupManifest.CurrentSchemaVersion}.");
         }
 
         var verification = BackupVerifier.Verify(directory);
@@ -308,12 +316,26 @@ public sealed class RestoreService
         var restored = 0;
         var unrestorable = 0;
 
-        // Shallowest first: a parent has to exist before its child can be written.
-        foreach (var captured in entry.CapturedKeys
-                     .OrderBy(key => key.KeyPath.Count(character => character == '\\'))
-                     .ThenBy(key => key.KeyPath, StringComparer.OrdinalIgnoreCase))
+        // Where each captured key goes back to, and what goes with it. A key that
+        // the backup did not place is restored through its logical location, the
+        // way the tool always did.
+        var targets = new List<BackupStore>();
+
+        foreach (var captured in entry.CapturedKeys)
         {
-            var key = new RegistryLocation(entry.Hive, captured.KeyPath, null, entry.View);
+            var stores = captured.Stores is { Count: > 0 }
+                ? captured.Stores
+                : [new BackupStore(entry.Hive, captured.KeyPath, entry.View, captured.Values)];
+
+            targets.AddRange(stores);
+        }
+
+        // Shallowest first: a parent has to exist before its child can be written.
+        foreach (var store in targets
+                     .OrderBy(store => store.KeyPath.Count(character => character == '\\'))
+                     .ThenBy(store => store.KeyPath, StringComparer.OrdinalIgnoreCase))
+        {
+            var key = new RegistryLocation(store.Hive, store.KeyPath, null, store.View);
 
             if (!dryRun)
             {
@@ -328,7 +350,7 @@ public sealed class RestoreService
                 }
             }
 
-            foreach (var value in captured.Values)
+            foreach (var value in store.Values)
             {
                 if (!value.IsRestorable)
                 {

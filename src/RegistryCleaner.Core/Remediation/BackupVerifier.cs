@@ -116,6 +116,12 @@ public static class BackupVerifier
     /// once in the captured keys. Both are checked, because a manifest that mentions
     /// a type it cannot restore is a manifest that cannot be trusted — whichever
     /// field it is mentioned in.
+    /// <para>
+    /// A captured key names its values a third time, once per physical store it was
+    /// found in. Those are checked too: a store's values are what the restore
+    /// actually writes, so a type that cannot be restored exactly in a store is a
+    /// problem even when the merged view's copy of it is fine.
+    /// </para>
     /// </remarks>
     private static IEnumerable<(string Path, BackupValue Value)> ValuesOf(BackupEntry entry)
     {
@@ -128,6 +134,14 @@ public static class BackupVerifier
                 covered.Add(value.Name);
 
                 yield return ($"{entry.Hive}\\{key.KeyPath}", value);
+            }
+
+            foreach (var store in key.Stores ?? [])
+            {
+                foreach (var value in store.Values)
+                {
+                    yield return ($"{store.Hive}\\{store.KeyPath}", value);
+                }
             }
         }
 

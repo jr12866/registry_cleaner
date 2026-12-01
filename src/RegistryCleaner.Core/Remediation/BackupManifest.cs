@@ -34,7 +34,19 @@ public sealed record BackupManifest(
     IReadOnlyList<BackupEntry> Entries)
 {
     /// <summary>The manifest format this version of the tool writes.</summary>
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
+
+    /// <summary>
+    /// Whether this tool can read a manifest of that format version.
+    /// </summary>
+    /// <param name="version">The manifest's format version.</param>
+    /// <remarks>
+    /// Version 1 did not record where a captured key physically lived, so a restore
+    /// from one puts the key back through its logical location. Version 2 records
+    /// the physical store, and a restore puts the key back where it came from
+    /// (ADR-028).
+    /// </remarks>
+    public static bool IsSupportedSchemaVersion(int version) => version is 1 or 2;
 }
 
 /// <summary>
@@ -120,8 +132,55 @@ public enum BackupEntryState
 /// One captured key and the values it held.
 /// </summary>
 /// <param name="KeyPath">The key path, relative to the hive.</param>
-/// <param name="Values">The values the key held.</param>
-public sealed record CapturedKey(string KeyPath, IReadOnlyList<BackupValue> Values);
+/// <param name="Values">
+/// The values the key held, as the merged view showed them.
+/// </param>
+/// <param name="Stores">
+/// Where the key physically lived, and what it held there.
+/// </param>
+/// <remarks>
+/// <para>
+/// The values above are what the machine <em>shows</em>: for a merged hive such as
+/// <c>HKEY_CLASSES_ROOT</c>, that is the union of the machine's class store and the
+/// user's, with the user's winning. The stores below are the physical truth: which
+/// of those two stores actually held the key, and what each one held on its own.
+/// </para>
+/// <para>
+/// A restore needs both. The stores say where to put the key back; the values say
+/// what the machine will show once it is there.
+/// </para>
+/// <para>
+/// <b>Null means the backup did not say.</b> A manifest written before version 2 has
+/// no stores at all, and a restore from one puts the key back through its logical
+/// location — the way the tool always did, and the only thing it could do.
+/// </para>
+/// </remarks>
+public sealed record CapturedKey(
+    string KeyPath,
+    IReadOnlyList<BackupValue> Values,
+    IReadOnlyList<BackupStore>? Stores = null);
+
+/// <summary>
+/// One physical store of a captured key.
+/// </summary>
+/// <param name="Hive">The hive the key physically lives in.</param>
+/// <param name="KeyPath">The path inside that hive, including any base path.</param>
+/// <param name="View">The registry view the key was read in.</param>
+/// <param name="Values">The values this store held, on their own.</param>
+/// <remarks>
+/// <para>
+/// For most keys there is one store, and it is the key itself. For a key under
+/// <c>HKEY_CLASSES_ROOT</c> there are up to two: <c>HKLM\SOFTWARE\Classes</c> and
+/// <c>HKCU\Software\Classes</c>. A key that is in both is recorded in both, with each
+/// store's own values, because putting the merged values into both would overwrite
+/// one store's contents with the other's.
+/// </para>
+/// </remarks>
+public sealed record BackupStore(
+    RegistryHive Hive,
+    string KeyPath,
+    RegistryViewScope View,
+    IReadOnlyList<BackupValue> Values);
 
 /// <summary>
 /// One captured value.

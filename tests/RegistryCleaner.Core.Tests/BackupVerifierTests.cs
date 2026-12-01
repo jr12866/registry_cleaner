@@ -136,6 +136,48 @@ public sealed class BackupVerifierTests : IDisposable
     }
 
     [Fact]
+    public void ABackupHoldingAStoreValueTypeThatCannotBeRestoredDoesNotVerify()
+    {
+        var directory = WriteBackup();
+        var manifestPath = Path.Combine(directory, BackupWriter.ManifestFileName);
+
+        var manifest = BackupManifestSerializer.Read(manifestPath);
+
+        var entry = manifest.Entries[0];
+        var captured = entry.CapturedKeys[0];
+
+        // The store holds a type that cannot be restored exactly. The merged view's
+        // copy of it is fine, so only the store's copy is wrong — and the restore
+        // writes the store's copy.
+        var broken = entry with
+        {
+            CapturedKeys =
+            [
+                captured with
+                {
+                    Stores =
+                    [
+                        new BackupStore(
+                            RegistryHive.HKEY_LOCAL_MACHINE,
+                            @"SOFTWARE\Contoso",
+                            RegistryViewScope.Registry64,
+                            [new BackupValue("Empty", RegistryValueKind.Unknown, String: "")]),
+                    ],
+                },
+            ],
+        };
+
+        BackupManifestSerializer.Write(
+            manifest with { Entries = [broken] },
+            manifestPath);
+
+        var verification = BackupVerifier.Verify(directory);
+
+        Assert.False(verification.IsValid);
+        Assert.Contains(verification.Problems, problem => problem.Contains("cannot be restored exactly", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ABackupWithAnUnreadableManifestDoesNotVerify()
     {
         var directory = WriteBackup();

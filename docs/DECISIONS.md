@@ -35,6 +35,7 @@ Status values: `Accepted` (in force) · `Superseded` (replaced later) · `Revisi
 | [ADR-025](#adr-025) | The `.reg` file covers the native view only; the manifest holds every view | Accepted |
 | [ADR-026](#adr-026) | The `.reg` format is verified against the Registry Editor, not the documentation | Accepted |
 | [ADR-027](#adr-027) | A restore puts back only what it captured, and refuses a backup that does not verify | Accepted |
+| [ADR-028](#adr-028) | The manifest records the physical store of every captured key | Accepted |
 
 ---
 
@@ -844,3 +845,72 @@ nothing to write.
   removes it.
 - The checks that decide whether a backup may be restored from live in the core, not in the command
   line, so the GUI gets the same refusals for free.
+
+---
+
+## ADR-028
+
+**The manifest records the physical store of every captured key**
+
+**Context.** `HKEY_CLASSES_ROOT` is not a key. It is a merged view over
+`HKLM\SOFTWARE\Classes` and `HKCU\Software\Classes`, and the reader merges the two — the
+per-user store wins for values that are in both, which is how the real merged view behaves. That
+is the right thing for a *scan*: the user is shown what the machine shows.
+
+It is the wrong thing for a *backup*. The merged view cannot say which store a key came from, or
+what the other one held, and a restore that does not know puts the key back in the first place the
+hive plan names — the machine's. A registration that belonged to one user comes back registered for
+everybody.
+
+On the reference machine, **274 of the 297 live targets are `HKEY_CLASSES_ROOT`**. Of the 557
+captured keys behind them, 552 are in the machine's store only, 2 in the user's only, and **3 in
+both**. Those three are the interesting ones. `PhotoshopElements.Application.20\shell\launch` holds
+one value in the user's class store and **none** in the machine's; the merged view shows one value.
+Restoring the merged view into both stores would have written that value into the machine's store
+— creating a machine-wide registration that was never there.
+
+**Decision.**
+
+1. **The manifest records where each captured key physically lives** — the hive, the path inside
+   it, the view, and that store's own values. Manifest format version 2.
+2. **A restore puts each key back in the store the manifest names**, with the values that store
+   held. Not the merged view's values: a store gets its own.
+3. **A store is recorded only when it holds what was removed** — the key itself for a key target,
+   the value for a value target. A store that holds neither is left out, because recreating a key
+   there would create something that was never there.
+4. **A version 1 manifest is still restored**, and still verifies. It does not say where a key
+   lived, so a restore from one uses the logical location: the only thing it can do. A manifest of
+   a version this tool does not read is refused.
+5. **The `.reg` file is unchanged.** It holds the merged view at the logical path, and the native
+   view only (ADR-025). The manifest is the record the tool restores from; the `.reg` file is the
+   copy a person imports by hand.
+
+**Alternatives considered.**
+- *Record the store but not its values* — rejected. When a key is in both stores, the merged view's
+  values are neither store's values. Writing them into both would overwrite one store's contents
+  with the other's, which is the failure this whole change exists to stop.
+- *Write the `.reg` file per store, at the physical paths* — rejected for now, not forever. The
+  format's paths could name `HKLM\SOFTWARE\Classes\…` and `HKCU\Software\Classes\…` directly,
+  which would make the file import into the right stores by hand as well. But it changes the file
+  the Registry Editor reads, and the 32-bit class store's `Wow6432Node` path would have to be
+  spelled out and re-checked against the real importer (ADR-026). That is a bigger change than the
+  problem needs.
+- *Leave the store out when its values are the same as the merged view's* — rejected. A field that
+  means two things is a field that gets misread, and the manifest is the record the restore trusts.
+  The redundancy costs disk: the manifest for a 297-target backup grows from 579 KB to 974 KB, and
+  the `.reg` file does not change at all.
+- *Teach the in-memory fake registry to model the two class stores* — rejected for now. Every
+  fixture that says `[HKEY_CLASSES_ROOT\…]` would have to be re-authored, and the behaviour that
+  matters is proved against the real registry anyway.
+
+**Consequences.**
+- An apply of a class registration can be undone exactly: the key comes back in the store it came
+  from, with the data that store held.
+- The manifest holds each value twice in the common case — once as the machine shows it, once as
+  the one store holds it. It is bigger, and it is explicit.
+- The in-memory fake registry still does not model the merged class store, so the store behaviour
+  is proved by a live test (`RestoreLiveTests`) rather than by the fake. That test was checked by
+  disabling the store capture and watching it fail.
+- A restore from a version 1 manifest still works — and still puts a class key in the machine's
+  store, because that manifest does not say otherwise. The backups already on a user's machine
+  keep working; they just cannot be more precise than they were.

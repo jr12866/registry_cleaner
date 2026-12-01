@@ -249,7 +249,7 @@ path at all. `docs/RULES.md` records each divergence under its rule.
 | Item | Detail |
 |------|--------|
 | Backup writer | `rc backup --plan <file>` captures the plan's targets **as they are now** and writes `backup.reg` + `manifest.json` under `%ProgramData%\RegistryCleaner\Backups\<id>`. A key target is captured whole, with its subtree, because restoring a deleted key means restoring its subtree |
-| The manifest | The authoritative record: every target, its view, its risk, its evidence, the values it held, and whether it was `Captured`, `Missing`, or `Changed` since the plan was written |
+| The manifest | The authoritative record: every target, its view, its risk, its evidence, the values it held, and whether it was `Captured`, `Missing`, or `Changed` since the plan was written. Format version 2 also records **the physical store of every captured key** and that store's own values, so a restore puts a class registration back in the store it came from instead of the first one the hive plan names (ADR-028) |
 | The `.reg` writer | UTF-16 LE with a byte-order mark, `hex(2)` for expand-strings, `hex(7)` for multi-strings, `hex(b)` for 64-bit integers, `dword:` for 32-bit ones, `@` for the default value. The forms were checked against the **real** Registry Editor importer, because the format has near-misses (`qword:`, `hex(q):`) that the importer drops without a word of complaint |
 | The `.reg` reader | An **independent** parser — not a mirror of the writer — so the verifier proves something about the file rather than about the writer's assumptions |
 | The verifier | The four `SAFETY.md` §6.2 checks, plus a content round trip: the file still parses and still holds the values the manifest describes. A backup that fails is **deleted**, never kept |

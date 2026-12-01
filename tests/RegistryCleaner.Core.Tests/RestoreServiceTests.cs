@@ -34,6 +34,101 @@ public sealed class RestoreServiceTests : IDisposable
     }
 
     [Fact]
+    public void ItRestoresAKeyIntoTheStoreTheBackupRecorded()
+    {
+        var writer = new FakeRegistryWriter();
+
+        // The key lives in the user's class store, not the machine's. The restore
+        // has to put it back there: a per-user registration that comes back
+        // machine-wide is a different registration.
+        var manifest = Manifest(
+            Entry("F-0110",
+                new CapturedKey(
+                    @"CLSID\{11111111-2222-3333-4444-555555555555}",
+                    [new BackupValue("Name", RegistryValueKind.String, String: "Contoso Widget")],
+                    [
+                        new BackupStore(
+                            RegistryHive.HKEY_CURRENT_USER,
+                            @"Software\Classes\CLSID\{11111111-2222-3333-4444-555555555555}",
+                            RegistryViewScope.Registry64,
+                            [new BackupValue("Name", RegistryValueKind.String, String: "Contoso Widget")]),
+                    ])));
+
+        var result = Restore(writer, manifest);
+
+        Assert.Equal(1, result.RestoredCount);
+
+        var written = Assert.Single(writer.Calls, call => call.Operation == "SetValue");
+
+        Assert.Equal(RegistryHive.HKEY_CURRENT_USER, written.Location.Hive);
+        Assert.Equal(@"Software\Classes\CLSID\{11111111-2222-3333-4444-555555555555}", written.Location.KeyPath);
+        Assert.Equal("Name", written.Location.ValueName);
+    }
+
+    [Fact]
+    public void ItRestoresThroughTheLogicalLocationWhenTheBackupDidNotSay()
+    {
+        var writer = new FakeRegistryWriter();
+
+        // A manifest written before version 2: it does not say where the key lived,
+        // so the restore uses its logical location — the only thing it can do.
+        var manifest = Manifest(
+            Entry("F-0111",
+                new CapturedKey(
+                    @"Software\Contoso\Widget",
+                    [new BackupValue("Name", RegistryValueKind.String, String: "Contoso Widget")])));
+
+        var result = Restore(writer, manifest);
+
+        Assert.Equal(1, result.RestoredCount);
+
+        var written = Assert.Single(writer.Calls, call => call.Operation == "SetValue");
+
+        Assert.Equal(RegistryHive.HKEY_CURRENT_USER, written.Location.Hive);
+        Assert.Equal(@"Software\Contoso\Widget", written.Location.KeyPath);
+    }
+
+    [Fact]
+    public void ItRestoresEachStoreWithItsOwnValues()
+    {
+        var writer = new FakeRegistryWriter();
+
+        // A key in both class stores. The two stores held different values, and the
+        // merged view showed the user's. Putting the merged values into both would
+        // overwrite the machine's copy with the user's.
+        var manifest = Manifest(
+            Entry("F-0112",
+                new CapturedKey(
+                    @"CLSID\{66666666-7777-8888-9999-000000000000}",
+                    [new BackupValue("Path", RegistryValueKind.String, String: @"C:\Users\joe\app.dll")],
+                    [
+                        new BackupStore(
+                            RegistryHive.HKEY_LOCAL_MACHINE,
+                            @"SOFTWARE\Classes\CLSID\{66666666-7777-8888-9999-000000000000}",
+                            RegistryViewScope.Registry64,
+                            [new BackupValue("Path", RegistryValueKind.String, String: @"C:\Program Files\App\app.dll")]),
+                        new BackupStore(
+                            RegistryHive.HKEY_CURRENT_USER,
+                            @"Software\Classes\CLSID\{66666666-7777-8888-9999-000000000000}",
+                            RegistryViewScope.Registry64,
+                            [new BackupValue("Path", RegistryValueKind.String, String: @"C:\Users\joe\app.dll")]),
+                    ])));
+
+        var result = Restore(writer, manifest);
+
+        // One entry, restored into two stores.
+        Assert.Equal(1, result.RestoredCount);
+
+        var written = writer.Calls
+            .Where(call => call.Operation == "SetValue")
+            .ToDictionary(call => call.Location.Hive, call => (string)call.Value!.Value.Data!);
+
+        Assert.Equal(2, written.Count);
+        Assert.Equal(@"C:\Program Files\App\app.dll", written[RegistryHive.HKEY_LOCAL_MACHINE]);
+        Assert.Equal(@"C:\Users\joe\app.dll", written[RegistryHive.HKEY_CURRENT_USER]);
+    }
+
+    [Fact]
     public void ItRestoresAValueWithItsExactType()
     {
         var writer = new FakeRegistryWriter();
@@ -349,6 +444,46 @@ public sealed class RestoreServiceTests : IDisposable
 
         Assert.Equal(RestoreBackupFailure.Unreadable, failure.Failure);
         Assert.Empty(writer.Calls);
+    }
+
+    [Fact]
+    public void ItRestoresFromAManifestWrittenBeforeTheStoresWereRecorded()
+    {
+        var reader = new FakeRegistryReader();
+        reader.AddString(RegistryHive.HKEY_CURRENT_USER, @"Software\Contoso\Widget", "Name", "Contoso Widget");
+
+        var directory = WriteBackup(reader);
+        var manifestPath = Path.Combine(directory, BackupWriter.ManifestFileName);
+
+        var manifest = BackupManifestSerializer.Read(manifestPath);
+
+        // Make it look like a version 1 manifest: it does not say where anything
+        // lived. The backups already on a user's machine are version 1, and they
+        // have to keep working.
+        var version1 = manifest with
+        {
+            SchemaVersion = 1,
+            Entries =
+            [
+                .. manifest.Entries.Select(entry => entry with
+                {
+                    CapturedKeys =
+                    [
+                        .. entry.CapturedKeys.Select(key => key with { Stores = null }),
+                    ],
+                }),
+            ],
+        };
+
+        BackupManifestSerializer.Write(version1, manifestPath);
+
+        var writer = new FakeRegistryWriter();
+        var result = new RestoreService(writer, new RecordingJournal()).RestoreFrom(directory);
+
+        Assert.Equal(1, result.RestoredCount);
+
+        var written = Assert.Single(writer.Calls, call => call.Operation == "SetValue");
+        Assert.Equal(@"Software\Contoso\Widget", written.Location.KeyPath);
     }
 
     [Fact]

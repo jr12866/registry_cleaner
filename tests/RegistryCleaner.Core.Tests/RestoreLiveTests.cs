@@ -32,6 +32,7 @@ namespace RegistryCleaner.Core.Tests;
 public sealed class RestoreLiveTests : IDisposable
 {
     private readonly string _path = $@"Software\RegistryCleanerRestoreTests\{Guid.NewGuid():N}";
+    private readonly string _classPath = $@"RegistryCleanerStoreTests\{Guid.NewGuid():N}";
     private readonly string _directory = Path.Combine(
         Path.GetTempPath(),
         "registry-cleaner-tests",
@@ -59,6 +60,26 @@ public sealed class RestoreLiveTests : IDisposable
         {
             // Another test is still using it, or it cannot be removed. Either way it
             // is a scratch folder.
+        }
+
+        // The class-store scratch key lives under the user's own class store, which
+        // is the point of the test: it must come back to the user's store.
+        try
+        {
+            baseKey.DeleteSubKeyTree($@"Software\Classes\{_classPath}", false);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or ArgumentException)
+        {
+            // As above.
+        }
+
+        try
+        {
+            baseKey.DeleteSubKey(@"Software\Classes\RegistryCleanerStoreTests", false);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or ArgumentException or InvalidOperationException)
+        {
+            // As above.
         }
 
         try
@@ -131,6 +152,92 @@ public sealed class RestoreLiveTests : IDisposable
         var after = Snapshot(new WindowsRegistryReader());
 
         Assert.Equal(before, after);
+    }
+
+    [Fact]
+    public void ARestoredClassKeyGoesBackToTheStoreItCameFrom()
+    {
+        CreateClassKey();
+
+        var reader = new WindowsRegistryReader();
+
+        // The target is the merged view — the way a rule or a user would name it.
+        var finding = new Finding(
+            "F-0002",
+            "R-005",
+            new RegistryLocation(RegistryHive.HKEY_CLASSES_ROOT, _classPath, null, RegistryViewScope.Registry64),
+            "A scratch class registration.",
+            "The explanation.",
+            "The evidence.",
+            RiskTier.Low,
+            95,
+            FindingCategory.ComRegistration);
+
+        var plan = new PlanBuilder(reader).Build([finding], DateTimeOffset.UtcNow);
+
+        var backup = new BackupWriter(reader, _directory).Write(
+            plan,
+            Path.Combine(_directory, "backup"));
+
+        // The backup knows where the key lived: the user's class store, not the
+        // machine's. The merged view cannot say, which is why the backup asks.
+        var captured = Assert.Single(Assert.Single(backup.Manifest.Entries).CapturedKeys);
+
+        var store = Assert.Single(captured.Stores!);
+        Assert.Equal(RegistryHive.HKEY_CURRENT_USER, store.Hive);
+        Assert.Equal($@"Software\Classes\{_classPath}", store.KeyPath);
+
+        // The removal reaches whichever stores hold the key.
+        var deleted = new RegistryWriter().DeleteKeyTree(
+            new RegistryLocation(RegistryHive.HKEY_CLASSES_ROOT, _classPath, null, RegistryViewScope.Registry64));
+
+        Assert.Equal(RegistryWriteOutcome.Succeeded, deleted.Outcome);
+        Assert.False(ClassKeyExists());
+
+        var restored = new RestoreService(new RegistryWriter(), new SilentJournal()).Restore(backup.Manifest);
+
+        Assert.Equal(1, restored.RestoredCount);
+        Assert.True(ClassKeyExists());
+
+        // The machine's class store was never touched: a registration that belonged
+        // to one user does not come back registered for everybody.
+        Assert.False(MachineClassKeyExists());
+    }
+
+    /// <summary>
+    /// Creates the scratch key, in the user's class store.
+    /// </summary>
+    private void CreateClassKey()
+    {
+        using var baseKey = RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.CurrentUser, RegistryView.Default);
+
+        using var key = baseKey.CreateSubKey($@"Software\Classes\{_classPath}", writable: true);
+
+        key.SetValue("Name", "Contoso Widget", NativeValueKind.String);
+    }
+
+    /// <summary>
+    /// Whether the scratch class key is in the user's class store.
+    /// </summary>
+    private bool ClassKeyExists()
+    {
+        using var baseKey = RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.CurrentUser, RegistryView.Default);
+
+        using var key = baseKey.OpenSubKey($@"Software\Classes\{_classPath}");
+
+        return key is not null;
+    }
+
+    /// <summary>
+    /// Whether the scratch class key is in the machine's class store.
+    /// </summary>
+    private bool MachineClassKeyExists()
+    {
+        using var baseKey = RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, RegistryView.Default);
+
+        using var key = baseKey.OpenSubKey($@"SOFTWARE\Classes\{_classPath}");
+
+        return key is not null;
     }
 
     /// <summary>
