@@ -100,7 +100,7 @@ C:\git\registry_cleaner\
 │   │   │   ├── RegFileContent.cs              # M3 — the .reg file's shape
 │   │   │   ├── RegFileExporter.cs             # M3 — writes the .reg file
 │   │   │   ├── RegFileReader.cs               # M3 — reads it back, independently
-│   │   │   ├── RestoreService.cs
+│   │   │   ├── RestoreService.cs                # M3 — puts back what a backup holds
 │   │   │   └── ApplyEngine.cs                 # M3 — removes what a plan names
 │   │   ├── Reporting\
 │   │   │   ├── JsonReportWriter.cs
@@ -424,9 +424,9 @@ Exit codes:
 | 1 | Scan completed, findings exist |
 | 2 | Error |
 | 3 | Elevation required |
-| 4 | Nothing selected / empty plan |
+| 4 | Nothing selected / empty plan / no such backup |
 | 5 | System state prevents apply (safe mode, pending reboot, update in progress) |
-| 6 | Apply partially completed — see journal and restore instructions |
+| 6 | Apply or restore partially completed — see journal |
 
 ## 6. GUI architecture
 
@@ -457,7 +457,7 @@ behavior — the GUI is a different view, not a different implementation.
 | Reference index | xUnit | GUID chains; shared-COM false-positive regression fixture |
 | Scoring | xUnit | Tier boundaries, confidence clamping, protected-path downgrade |
 | Guard | xUnit | Adversarial bypass attempts: case variants, trailing `\` and `/`, 8.3 paths, `..` segments |
-| Backup/restore | xUnit round-trip | Synthetic tree → backup → mutate → restore → deep-equal |
+| Backup/restore | xUnit round-trip | Synthetic tree → backup → mutate → restore → deep-equal. The round trip runs against the **live** registry: the fake registry has no delete, so the middle of the trip — the part where the key is gone and has to come back — can only be proved there |
 | Apply engine | xUnit | TOCTOU skip behavior, partial-failure journaling, fail-closed on backup error |
 | CLI | xUnit + `System.CommandLine` test harness | Exit codes, argument parsing, output formats |
 | Integration | Manual + scripted | Live read-only scan on the target machine; snapshot-compare across runs |

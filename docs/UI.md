@@ -152,7 +152,36 @@ rc restore <backupId> [--yes] [--dry-run]
 Restores every entry in the backup manifest. Prints what will be restored before doing it, unless
 `--yes`. The backup is archived, not deleted.
 
-**Exit codes:** `0` restored, `2` error, `3` elevation required, `4` backup not found.
+The backup must be one the tool wrote and that still verifies: the manifest has to parse, it has to be
+a format this tool reads, and the backup has to pass the checks in `SAFETY.md` §6.2. A backup that
+does not verify is refused before anything is written — restoring from it could put back bytes that
+were never there. Run `rc verify` for the details of what is wrong with it.
+
+A target the backup found **missing** is skipped: there was nothing there, and putting something back
+would invent it. A target the backup found **changed** is skipped too, for the same reason the apply
+step skipped it — the apply never removed it, because the user never saw the state it was in.
+
+**Output on success:**
+
+```
+Restored 12 item(s) from backup 20261120-204312-a41f
+  Skipped  0
+  Partial  0
+  Failed   0
+
+Backup:  C:\ProgramData\RegistryCleaner\Backups\20261120-204312-a41f
+The backup was archived, not deleted. Remove it by hand when you no longer need it.
+```
+
+Skipped, partial and failed targets are listed individually, with the reason each one was not restored
+in full.
+
+**Exit codes:** `0` restored, `2` error (including a backup that does not verify, and a restore that
+was not confirmed), `3` elevation required, `4` backup not found, `6` partial completion (see the
+journal).
+
+A `--dry-run` reports what would be restored and writes nothing, and — unlike an apply's dry run —
+needs no elevation, because it writes nothing at all.
 
 ## 1.7 `rc backup`
 

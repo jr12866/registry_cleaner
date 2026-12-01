@@ -32,6 +32,9 @@ Status values: `Accepted` (in force) · `Superseded` (replaced later) · `Revisi
 | [ADR-022](#adr-022) | Release as open source under the MIT License, in its own repository | Accepted |
 | [ADR-023](#adr-023) | The plan file records a hash of each target's state, never the values | Accepted |
 | [ADR-024](#adr-024) | Two report-only rules are opt-in; naming a rule is the opt-in | Accepted |
+| [ADR-025](#adr-025) | The `.reg` file covers the native view only; the manifest holds every view | Accepted |
+| [ADR-026](#adr-026) | The `.reg` format is verified against the Registry Editor, not the documentation | Accepted |
+| [ADR-027](#adr-027) | A restore puts back only what it captured, and refuses a backup that does not verify | Accepted |
 
 ---
 
@@ -782,3 +785,62 @@ everything the Registry Editor writes, including `hex(b)`, `hex(d)`, and `hex(q)
   tool, importing both, and comparing the resulting registry bytes: **identical**.
 - The writer's comments record which forms are accepted, so the next person does not have to
   rediscover them by breaking a file.
+
+---
+
+## ADR-027
+
+**A restore puts back only what it captured, and refuses a backup that does not verify**
+
+**Context.** The manifest records three states per entry: `Captured`, `Missing`, and `Changed`. The
+apply step skips the last two — a target that was already gone has nothing to remove, and a target
+that had already changed is removed only when the user has seen the state it is in (ADR-014). The
+restore has to answer the same question from the other side, and the specification did not say: a
+restore that puts back everything the manifest mentions would restore targets the apply never
+removed.
+
+Two more things were unsettled. A backup on disk can be corrupted, tampered with, or written by
+another version of the tool; and a value can be `REG_NONE`, which carries no data and therefore has
+nothing to write.
+
+**Decision.**
+
+1. **The backup is verified before anything is written.** The restore runs the same checks the apply
+   ran when it wrote the backup (§6.2) and refuses with **zero values written** if the backup does
+   not verify. The manifest is also checked for a schema version this tool reads.
+2. **Only `Captured` entries are restored.** `Missing` and `Changed` entries are skipped, and the
+   reason is recorded in the journal and the report.
+3. **A value that cannot be reproduced exactly is left out, not written wrong.** The item is reported
+   as *partial*, not as a failure, because the other values under the same key were restored.
+4. **A partial restore is reported, not hidden.** The command exits with code 6 — the same code a
+   partial apply uses — and the journal says which items did not go back in full.
+5. **The round trip is proved against the live registry.** The in-memory fake registry has no delete,
+   so the middle of the trip — the part where the key is genuinely gone and has to come back — could
+   only be proved against the real thing.
+
+**Alternatives considered.**
+- *Restore `Changed` entries as well* — rejected. The apply never removed them, so restoring them
+  would overwrite whatever the user has done since with a copy of a state the user never saw. That
+  is the same reasoning the apply uses to skip them, and it has to be the same reasoning on both
+  sides of the trip.
+- *Treat a value that cannot be restored exactly as a failure of the whole item* — rejected. The
+  other values under that key were restored perfectly; calling the item a failure would hide a
+  successful restore behind a number the user has to interpret.
+- *Verify the backup only when something looks wrong* — rejected. A backup whose `.reg` file no
+  longer matches its manifest is exactly the case the checks exist for, and it is the case where
+  restoring would put back bytes that were never there.
+- *Add a delete API to the fake registry and do the round trip there* — rejected. The fake would
+  then be the thing under test in the one place where the real registry's behaviour is the question.
+  The live test writes only under `HKCU\Software\RegistryCleanerRestoreTests\` with a unique key
+  name, and removes it afterwards with the raw registry API rather than with the code under test.
+
+**Consequences.**
+- An apply is no longer a one-way door: the backup it writes is a way back, and the way back is
+  tested.
+- A tampered or half-written backup costs the user a refusal and nothing else.
+- A restore that could not finish says so — in the exit code, in the report, and in the journal.
+- The round-trip test writes to the machine the suite runs on. It is the third live test class, and
+  it has a scratch folder of its own, because two test classes sharing a parent would race over who
+  removes it.
+- The checks that decide whether a backup may be restored from live in the core, not in the command
+  line, so the GUI gets the same refusals for free.

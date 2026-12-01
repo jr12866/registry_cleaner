@@ -181,7 +181,7 @@ Estimates assume one developer with AI assistance and a Windows 11 test machine.
 | **M0 — Foundation** | Solution scaffold (`Core`, `Cli`, `Gui`, `Core.Tests`, `TestHarness`), CI, `IRegistryReader` abstraction + in-memory fake, protected-path guard with tests, decision log frozen | 1 day | ✅ **Complete** |
 | **M1 — Read + first rules** | Real registry provider with caching and dual-view support, reference index, CLI `scan` with table + JSON output, rules R-001…R-005 | 2 days | ✅ **Complete** |
 | **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | ✅ **Complete** |
-| **M3 — Apply + restore** | Backup writer (`.reg` + manifest), verification, journal, apply engine, `restore` command, round-trip fixture test | 3 days | 🔄 **In progress** — backup writer and journal done |
+| **M3 — Apply + restore** | Backup writer (`.reg` + manifest), verification, journal, apply engine, `restore` command, round-trip fixture test | 3 days | ✅ **Complete** |
 | **M4 — WPF GUI** | Scan → filter → review → select → clean → undo flow, detail pane, confirmation dialogs, elevation handling | 3 days | — |
 | **M5 — Hardening + ship** | Test coverage, performance pass on large hives, single-file publish profiles, installer/bundle, user documentation | 2 days | — |
 
@@ -244,7 +244,7 @@ path at all. `docs/RULES.md` records each divergence under its rule.
 
 
 
-### What M3 has delivered so far
+### What M3 delivered
 
 | Item | Detail |
 |------|--------|
@@ -256,9 +256,13 @@ path at all. `docs/RULES.md` records each divergence under its rule.
 | The journal | Append-only JSON Lines, flushed to disk on every entry, damaged-line-tolerant on read. Fatal for the commands that change something, a warning for the ones that do not (ADR-018) |
 | The plan reader | A plan file can be loaded back — the apply step will need exactly that |
 | One canonical hash | The plan and the backup hash a value the same way (`RegistryValueHash`), so the two can be compared |
-| CLI | `rc backup`, `rc backups`, `rc verify` |
-| Tests | **297 passing** (241 from M2, 56 new) |
-| Measured | A backup of the live 297-target plan: 231 KB of `.reg`, a 579 KB manifest, verified |
+| The registry writer | `IRegistryWriter` / `RegistryWriter` — the first code that writes to the registry. It resolves a location to the physical places it covers, opens each with the least access the operation needs, and reports what happened, including the parts that did not happen. A merged `HKCR` location is more than one place, so a removal reaches both class stores |
+| The apply engine | `ApplyEngine` — authorize, write and verify the backup, consult the guard **again**, compare the target with the state the plan recorded, remove one exact location at a time, and journal every outcome. A target that changed since the review is skipped, not removed (ADR-014) |
+| The system state guard | The six conditions in `SAFETY.md` §7, each one a separate reason to stop: Safe Mode, a pending reboot, an update that wants a reboot, an installation in progress, free space, and elevation |
+| The restore | `RestoreService` and `rc restore <backupId>` — verifies the backup first, recreates the keys, and puts each value back with its exact type. Only what the backup captured is put back; the backup is archived, not deleted (ADR-027) |
+| CLI | `rc backup`, `rc backups`, `rc verify`, `rc apply`, `rc restore` |
+| Tests | **366 passing** (297 from M2, 69 new) |
+| Measured | A backup of the live 297-target plan: 231 KB of `.reg`, a 579 KB manifest, verified. The round trip — apply, then restore, then compare — is proved against the real registry, not the fake: the fake has no delete, so the middle of the trip could only be proved there |
 
 Two limits of the format are worth stating plainly. **The `.reg` file covers the native registry view
 only** — the format has no way to say which view a key belongs to, and importing a 32-bit key into
@@ -266,6 +270,11 @@ the native view would put it back in the wrong place. Those targets are recorded
 which is what the restore reads. And **the backup holds the state of the machine now**, not the state
 the plan described: a target that changed in between is captured as it is and marked `Changed`, and
 the apply step skips it rather than removing something the user never saw.
+
+**An apply is no longer a one-way door.** The backup it writes is a way back, and the way back is
+tested: the round-trip test applies a plan to a scratch key under
+`HKCU\Software\RegistryCleanerRestoreTests\`, restores it from the manifest the apply wrote, and
+compares the registry before and after.
 
 
 

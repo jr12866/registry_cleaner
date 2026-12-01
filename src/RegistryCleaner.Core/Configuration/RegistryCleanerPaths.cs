@@ -47,6 +47,51 @@ public static class RegistryCleanerPaths
         Path.Combine(Backups(rootDirectory), backupId);
 
     /// <summary>
+    /// Resolves a backup id to the directory it names.
+    /// </summary>
+    /// <param name="backupId">The id, as the user typed it.</param>
+    /// <param name="rootDirectory">An explicit root, or null for the default.</param>
+    /// <returns>The directory, or null when the id does not name one.</returns>
+    /// <remarks>
+    /// <para>
+    /// An id is a folder name, not a path. An id of <c>..\..\Windows</c> would
+    /// otherwise send the command off to restore from somewhere it has no business
+    /// being, so the resolved directory has to be a direct child of the backups
+    /// directory and nothing else.
+    /// </para>
+    /// </remarks>
+    public static string? ResolveBackup(string? backupId, string? rootDirectory = null)
+    {
+        var root = Path.GetFullPath(Backups(rootDirectory));
+        var id = backupId?.Trim() ?? string.Empty;
+
+        if (id.Length == 0)
+        {
+            return null;
+        }
+
+        string candidate;
+
+        try
+        {
+            candidate = Path.GetFullPath(Path.Combine(root, id));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
+
+        var parent = Path.GetDirectoryName(candidate.TrimEnd(Path.DirectorySeparatorChar));
+
+        return string.Equals(
+            parent?.TrimEnd(Path.DirectorySeparatorChar),
+            root.TrimEnd(Path.DirectorySeparatorChar),
+            StringComparison.OrdinalIgnoreCase)
+            ? candidate
+            : null;
+    }
+
+    /// <summary>
     /// The full path of a journal file.
     /// </summary>
     public static string Journal(string journalId, string? rootDirectory = null) =>

@@ -286,14 +286,34 @@ than no backup, because it looks like a safety net that is not there.
 
 `restore <backupId>`:
 1. Reads the manifest and validates the schema version.
-2. Recreates each parent key if it is missing.
-3. Restores each value with its exact original type and data.
-4. Restores subkey names for keys that were removed wholesale.
-5. Journal each restored item.
-6. Does **not** delete the backup afterward; the backup is archived and the user is told it can be
+2. **Verifies the backup before anything is written.** A backup whose hash no longer matches, or
+   whose `.reg` file no longer says what the manifest says, is not a restore point — it is a file
+   that happens to be in the right folder. A backup that does not verify is refused with **zero
+   values written**.
+3. Recreates each parent key if it is missing, shallowest first: a parent has to exist before its
+   child can be written.
+4. Restores each value with its exact original type and data.
+5. Restores subkey names for keys that were removed wholesale.
+6. Journal each restored item.
+7. Does **not** delete the backup afterward; the backup is archived and the user is told it can be
    removed manually.
 
 Restore is idempotent: running it twice produces the same result.
+
+**A restore puts back only what it captured.** An entry the backup found `Missing` is skipped — there
+was nothing there, and putting something back would invent it. An entry the backup found `Changed` is
+skipped for the same reason the apply step skipped it: the apply never removed it, because the user
+never saw the state it was in, and restoring it would overwrite whatever the user has done since with
+a copy of something they never looked at.
+
+**A value that cannot be reproduced exactly is left out, not written wrong.** `REG_NONE` carries no
+data, so there is nothing to write; the value is skipped and the item is reported as *partial* rather
+than as a failure, because the other values under the same key were restored.
+
+**A partial restore is reported, not hidden.** The command exits with code 6, and the journal says
+which items did not go back in full. A restore that put ninety of a hundred values back and claimed
+success would be worse than one that failed: it would leave the user believing the machine was as it
+was.
 
 ## 7. System state guard
 
@@ -338,7 +358,11 @@ Before any release, verify on a disposable Windows 11 machine:
 - [ ] A disconnected network share yields no finding, or yields one capped at confidence 69.
 - [ ] A shared COM object referenced by two applications is **not** reported.
 - [ ] Selecting an `S3` item requires the acknowledgment checkbox.
-- [ ] Apply → Restore returns the registry to a byte-identical state.
+- [ ] Apply → Restore returns the registry to a byte-identical state. *(Automated: the round-trip
+      test in `RestoreLiveTests` applies a plan to a scratch key under
+      `HKCU\Software\RegistryCleanerRestoreTests\`, restores it from the manifest the apply wrote,
+      and compares the registry before and after. Still worth repeating by hand on a disposable
+      machine before a release.)*
 - [ ] Apply in Safe Mode is refused with exit code 5.
 - [ ] A corrupted backup file causes the apply to abort with zero removals.
 - [ ] The tool performs no outbound network connections.
