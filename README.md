@@ -30,10 +30,10 @@ get broken. This tool makes a different bargain:
 
 | Document | What it covers |
 |----------|----------------|
-| [`HANDOFF.md`](HANDOFF.md) | **Start here if you are picking this up.** Current state, build steps, the architecture snapshot, and what milestone M1 requires |
+| `HANDOFF.md` | *The maintainer's handoff. Tracked in the private development repository, and not published here.* Current state, build steps, the architecture snapshot, and the open items |
 | [`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md) | How the registry works, why stale entries accumulate, the three detection primitives, and what separates a good cleaner from a dangerous one |
 | [`docs/PLAN.md`](docs/PLAN.md) | Goals, non-goals, the severity model, milestones, risks |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 22 architecture decision records with rationale and rejected alternatives |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 28 architecture decision records with rationale and rejected alternatives |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Solution layout, core types, scan and apply pipelines, testing strategy |
 | [`docs/SAFETY.md`](docs/SAFETY.md) | Risk tiers, confidence bands, protected paths, backup/restore format, verification checklist |
 | [`docs/RULES.md`](docs/RULES.md) | The 23-rule catalog with detection logic, tiers, and confidence baselines |
