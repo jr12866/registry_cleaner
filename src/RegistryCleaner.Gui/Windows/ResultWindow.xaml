@@ -1,0 +1,107 @@
+<Window x:Class="RegistryCleaner.Gui.Windows.ResultWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:res="clr-namespace:RegistryCleaner.Gui.Resources"
+        mc:Ignorable="d"
+        Title="{x:Static res:Strings.ApplyTitle}"
+        Width="640"
+        Height="520"
+        MinWidth="480"
+        MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        UseLayoutRounding="True">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Style="{StaticResource TitleStyle}"
+                   x:Name="TitleText" />
+
+        <StackPanel Grid.Row="1" Margin="0,12,0,0" Orientation="Horizontal">
+            <Border Style="{StaticResource ChipStyle}" Margin="0,0,8,0">
+                <TextBlock Style="{StaticResource ChipTextStyle}" x:Name="RemovedText" />
+            </Border>
+            <Border Style="{StaticResource ChipStyle}" Margin="0,0,8,0">
+                <TextBlock Style="{StaticResource ChipTextStyle}" x:Name="SkippedText" />
+            </Border>
+            <Border Style="{StaticResource ChipStyle}">
+                <TextBlock Style="{StaticResource ChipTextStyle}" x:Name="FailedText" />
+            </Border>
+        </StackPanel>
+
+        <Border Grid.Row="2"
+                Margin="0,14,0,0"
+                Style="{StaticResource EvidenceBoxStyle}"
+                x:Name="BackupPanel">
+            <StackPanel>
+                <TextBlock Style="{StaticResource MutedStyle}" x:Name="BackupText" />
+                <TextBlock Style="{StaticResource MutedStyle}"
+                           Margin="0,4,0,0"
+                           x:Name="UndoText" />
+                <TextBlock Style="{StaticResource MutedStyle}"
+                           Margin="0,4,0,0"
+                           Foreground="{DynamicResource WarningBrush}"
+                           x:Name="PartialText"
+                           Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="3"
+                      Margin="0,14,0,0"
+                      Style="{StaticResource PaneScrollViewerStyle}"
+                      x:Name="ItemsPanel">
+            <ItemsControl x:Name="Items">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0"
+                                    Style="{StaticResource TierBadgeStyle}"
+                                    Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource TierBadgeTextStyle}"
+                                           Text="{Binding Outcome}" />
+                            </Border>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Style="{StaticResource BodyStyle}"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           Text="{Binding Target}" />
+                                <TextBlock Style="{StaticResource MutedStyle}"
+                                           FontSize="11"
+                                           Text="{Binding Reason}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="4"
+                    Margin="0,18,0,0"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right">
+            <Button Content="{x:Static res:Strings.ApplyUndoButton}"
+                    x:Name="UndoButton"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Margin="0,0,8,0"
+                    Click="UndoButton_Click" />
+            <Button Content="{x:Static res:Strings.ButtonClose}"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    IsCancel="True"
+                    Click="CloseButton_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

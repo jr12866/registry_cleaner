@@ -1,5 +1,6 @@
 using System.CommandLine;
 using RegistryCleaner.Cli.Formatting;
+using RegistryCleaner.Core.Findings;
 using RegistryCleaner.Core.Rules;
 
 namespace RegistryCleaner.Cli.Commands;
@@ -25,8 +26,8 @@ internal static class RulesCommand
                 table.AddRow(
                     rule.Id,
                     rule.Name,
-                    Labels.Category(rule.Category),
-                    Labels.Tier(rule.InherentRisk),
+                    FindingLabels.Category(rule.Category),
+                    FindingLabels.Tier(rule.InherentRisk),
                     $"{rule.ConfidenceBaseline}%",
                     rule.IsEnabledByDefault ? "yes" : "opt-in",
                     rule.Description);

@@ -182,7 +182,7 @@ Estimates assume one developer with AI assistance and a Windows 11 test machine.
 | **M1 — Read + first rules** | Real registry provider with caching and dual-view support, reference index, CLI `scan` with table + JSON output, rules R-001…R-005 | 2 days | ✅ **Complete** |
 | **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | ✅ **Complete** |
 | **M3 — Apply + restore** | Backup writer (`.reg` + manifest), verification, journal, apply engine, `restore` command, round-trip fixture test | 3 days | ✅ **Complete** |
-| **M4 — WPF GUI** | Scan → filter → review → select → clean → undo flow, detail pane, confirmation dialogs, elevation handling | 3 days | — |
+| **M4 — WPF GUI** | Scan → filter → review → select → clean → undo flow, detail pane, confirmation dialogs, elevation handling | 3 days | ✅ **Complete** |
 | **M5 — Hardening + ship** | Test coverage, performance pass on large hives, single-file publish profiles, installer/bundle, user documentation | 2 days | — |
 
 Total ≈ **2 weeks**. Milestones M0–M2 deliver a fully usable CLI. The GUI is the last piece, so the
@@ -278,8 +278,30 @@ compares the registry before and after.
 
 
 
-### Open source release engineering (spans M0–M5)
+### What M4 delivered
 
+| Item | Detail |
+|------|--------|
+| The window | Three panes: the filter tree (severity → category → rule, each with a count), the findings table, and the detail pane. Resizable splitters, a search box, a speculative-band toggle and a risk-order toggle |
+| The scan | Runs off the user-interface thread, reports the phase and the rule that just finished, and can be cancelled. The phase and the per-rule progress come from a new `IScanProgress` hook in the Core |
+| The table | Tier badge, confidence bar and percentage, rule, category, summary, location, software, and the **registry view** — the last of which is what tells two findings apart when the same key path exists in both the 64-bit and the 32-bit store |
+| The detail pane | Summary, what it is, why it is flagged, the evidence in a selectable monospace box, what removing it would do, the tier and the confidence with the reason for the tier, the full path with *Copy path* and *Open in regedit*, and which backup holds the entry |
+| Selection | The `Safe` tier is pre-selected after a scan; `S2`–`S4` are not; `S5` cannot be ticked at all. The tick box is the selection, so what the user ticked is what the apply removes |
+| The confirmation | Escalates with the highest tier in the selection: a plain question for `S1`–`S2`, an acknowledgment for `S3`, the word `REMOVE` typed out for `S4`. It also says where the backup will be written and shows the undo command |
+| Elevation | The window starts **unelevated** — a scan needs no administrator rights, so Windows never prompts at launch. The removal and the restore are the steps that elevate: the tool starts itself again with the `runas` verb, that process does the work and reports back through a file, and the window that asked for it shows the answer |
+| Undo | The result window offers *Undo this removal*, and the *Restore…* window lists every backup on the machine with whether it still verifies — a backup that does not verify cannot be restored from, and says so |
+| One implementation | The filters, the tier labels and the apply engine moved into the Core, so the CLI and the GUI cannot disagree about what a scan found or what a removal would do |
+| Localization | Every string in the interface is a resource in `Resources\Strings.resx`, generated into a typed accessor by `tools\Generate-Strings.ps1`, so XAML refers to it as `{x:Static}` and the compiler checks the name |
+| Theme | The palette follows the system light/dark setting, read from the registry through the same reader the rest of the tool uses |
+| Dependency | `CommunityToolkit.Mvvm` 8.4.2 — MIT, offline, no telemetry. The only dependency the project has that the framework does not ship |
+| Tests | **403 passing** (375 from M3, 28 new) — the filters and the labels, which had none, now do |
+
+The GUI calls the same `ApplyEngine`, `BackupWriter` and `RestoreService` the CLI calls, so the undo
+button and `rc restore` cannot behave differently: the button *is* a restore, run by the same code.
+
+
+
+### Open source release engineering (spans M0–M5)
 Because the project ships as open source under MIT (ADR-022), the following are requirements, not
 extras:
 

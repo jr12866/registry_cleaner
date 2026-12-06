@@ -20,4 +20,27 @@
     <ProjectReference Include="..\RegistryCleaner.Core\RegistryCleaner.Core.csproj" />
   </ItemGroup>
 
+  <!--
+    The MVVM plumbing: observable objects, relay commands and the source
+    generators that turn a plain property into a bindable one. MIT-licensed,
+    no network access, no telemetry (see CONTRIBUTING.md for the dependency
+    policy). The rest of the tool's dependencies are the framework's own.
+  -->
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <!--
+    The UI strings are resources, not literals in XAML, so that the application
+    can be translated without touching a single markup file
+    (docs/UI.md section 2.8).
+
+    Resources\Strings.cs is the typed door onto Strings.resx. It is generated
+    from the .resx by tools\Generate-Strings.ps1 and checked in, so that XAML
+    can refer to a string as x:Static and have the compiler check the name.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Strings.resx" />
+  </ItemGroup>
+
 </Project>

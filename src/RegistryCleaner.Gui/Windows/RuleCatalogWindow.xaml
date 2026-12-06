@@ -1,0 +1,116 @@
+<Window x:Class="RegistryCleaner.Gui.Windows.RuleCatalogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:res="clr-namespace:RegistryCleaner.Gui.Resources"
+        mc:Ignorable="d"
+        Title="{x:Static res:Strings.RuleCatalogWindowTitle}"
+        Width="900"
+        Height="560"
+        MinWidth="640"
+        MinHeight="380"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        UseLayoutRounding="True">
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Style="{StaticResource TitleStyle}"
+                   Text="{x:Static res:Strings.RuleCatalogWindowTitle}" />
+
+        <TextBlock Grid.Row="1"
+                   Style="{StaticResource MutedStyle}"
+                   Margin="0,6,0,14"
+                   Text="{x:Static res:Strings.RuleCatalogIntro}" />
+
+        <DataGrid Grid.Row="2"
+                  x:Name="Rules"
+                  Style="{StaticResource FindingsGridStyle}"
+                  CellStyle="{StaticResource GridCellStyle}"
+                  ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Width="62"
+                                    IsReadOnly="True"
+                                    SortMemberPath="Id"
+                                    Binding="{Binding Id}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.RuleColumnId}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="180"
+                                    IsReadOnly="True"
+                                    SortMemberPath="Name"
+                                    Binding="{Binding Name}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.RuleColumnName}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="140"
+                                    IsReadOnly="True"
+                                    SortMemberPath="Category"
+                                    Binding="{Binding Category}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.RuleColumnCategory}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="60"
+                                    IsReadOnly="True"
+                                    SortMemberPath="Tier"
+                                    Binding="{Binding Tier}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.RuleColumnTier}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="90"
+                                    IsReadOnly="True"
+                                    SortMemberPath="Confidence"
+                                    Binding="{Binding Confidence, StringFormat={}{0}%}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.RuleColumnConfidence}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="90"
+                                    IsReadOnly="True"
+                                    SortMemberPath="RunsByDefault"
+                                    Binding="{Binding RunsByDefaultLabel}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.RuleColumnRuns}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="*"
+                                    IsReadOnly="True"
+                                    SortMemberPath="Description"
+                                    Binding="{Binding Description}">
+                    <!-- A rule's description is longer than any column can be, so
+                         the full text is kept in the tooltip. -->
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                            <Setter Property="ToolTip" Value="{Binding Description}" />
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.RuleColumnDescription}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Button Grid.Row="3"
+                Margin="0,16,0,0"
+                Content="{x:Static res:Strings.ButtonClose}"
+                Style="{StaticResource SecondaryButtonStyle}"
+                HorizontalAlignment="Right"
+                IsCancel="True" />
+    </Grid>
+</Window>

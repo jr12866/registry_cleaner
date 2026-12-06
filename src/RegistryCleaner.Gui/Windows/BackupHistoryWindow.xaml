@@ -1,0 +1,127 @@
+<Window x:Class="RegistryCleaner.Gui.Windows.BackupHistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:res="clr-namespace:RegistryCleaner.Gui.Resources"
+        mc:Ignorable="d"
+        Title="{x:Static res:Strings.BackupHistoryTitle}"
+        Width="720"
+        Height="460"
+        MinWidth="560"
+        MinHeight="340"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        UseLayoutRounding="True">
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Style="{StaticResource TitleStyle}"
+                   Text="{x:Static res:Strings.BackupHistoryTitle}" />
+
+        <TextBlock Grid.Row="1"
+                   Style="{StaticResource MutedStyle}"
+                   Margin="0,6,0,14"
+                   Text="{x:Static res:Strings.BackupHistoryIntro}" />
+
+        <!-- Nothing has been removed yet, so there is nothing to undo. -->
+        <Border Grid.Row="2"
+                Style="{StaticResource CardStyle}"
+                Padding="20"
+                x:Name="EmptyPanel"
+                Visibility="Collapsed">
+            <TextBlock Style="{StaticResource MutedStyle}"
+                       VerticalAlignment="Center"
+                       Text="{x:Static res:Strings.BackupNone}" />
+        </Border>
+
+        <DataGrid Grid.Row="2"
+                  x:Name="BackupsGrid"
+                  Style="{StaticResource FindingsGridStyle}"
+                  CellStyle="{StaticResource GridCellStyle}"
+                  ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  SelectionChanged="BackupsGrid_SelectionChanged">
+            <DataGrid.Columns>
+                <DataGridTextColumn Width="220"
+                                    IsReadOnly="True"
+                                    SortMemberPath="Id"
+                                    Binding="{Binding Id}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.BackupColumnId}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="160"
+                                    IsReadOnly="True"
+                                    SortMemberPath="Created"
+                                    Binding="{Binding Created, StringFormat={}{0:yyyy-MM-dd HH:mm}}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.BackupColumnCreated}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="80"
+                                    IsReadOnly="True"
+                                    SortMemberPath="EntryCount"
+                                    Binding="{Binding EntryCount}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.BackupColumnEntries}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTemplateColumn Width="110" SortMemberPath="Verifies">
+                    <DataGridTemplateColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.BackupColumnVerifies}" />
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock VerticalAlignment="Center"
+                                           Foreground="{DynamicResource SuccessBrush}"
+                                           Text="{x:Static res:Strings.BackupVerifiesYes}"
+                                           Visibility="{Binding Verifies, Converter={StaticResource BooleanToVisibility}}" />
+                                <TextBlock VerticalAlignment="Center"
+                                           Foreground="{DynamicResource DangerBrush}"
+                                           Text="{x:Static res:Strings.BackupVerifiesNo}"
+                                           Visibility="{Binding Verifies, Converter={StaticResource InverseBooleanToVisibility}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Width="*"
+                                    IsReadOnly="True"
+                                    SortMemberPath="Problem"
+                                    Binding="{Binding Problem}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{x:Static res:Strings.DetailEvidence}" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="3"
+                    Margin="0,16,0,0"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right">
+            <Button Content="{x:Static res:Strings.ButtonRefresh}"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Margin="0,0,8,0"
+                    Click="RefreshButton_Click" />
+            <Button Content="{x:Static res:Strings.ButtonRestoreThis}"
+                    x:Name="RestoreButton"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    IsEnabled="False"
+                    Click="RestoreButton_Click" />
+            <Button Content="{x:Static res:Strings.ButtonClose}"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Margin="8,0,0,0"
+                    IsCancel="True" />
+        </StackPanel>
+    </Grid>
+</Window>

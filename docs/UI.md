@@ -333,7 +333,7 @@ Above the tree:
 ## 2.3 Center pane — findings table
 
 Columns: `Tier` (colored badge), `Confidence` (bar + percentage), `Rule`, `Category`, `Summary`,
-`Location` (path, truncated with a tooltip), `Software`.
+`Location` (path, truncated with a tooltip), `Software`, `View`.
 
 - Sortable on every column.
 - Multi-select with checkboxes. The checkbox is disabled for `S5` rows.
@@ -341,6 +341,14 @@ Columns: `Tier` (colored badge), `Confidence` (bar + percentage), `Rule`, `Categ
   readable.
 - Double-click opens the location in `regedit` (read-only browse; the tool never asks regedit to
   write anything).
+
+**The `View` column is not decoration.** On 64-bit Windows the same key path exists
+in both the 64-bit and the 32-bit view, with different content, and the two are two
+different keys (ADR-012). A class registered in both stores is therefore two
+findings, and without the column they read as the same finding repeated. The
+column says which view each target was read from, so the two can be told apart
+rather than de-duplicated away — the entries really are separate, and hiding one
+of them would hide something the user might want to remove.
 
 ## 2.4 Right pane — detail
 
@@ -384,12 +392,32 @@ The dialog also states where the backup will be written and shows the exact undo
 
 ## 2.7 Elevation
 
-The GUI's `app.manifest` declares `requireAdministrator`, so Windows prompts for elevation at
-launch and the process runs elevated for its whole lifetime. The window title bar shows an
-"Administrator" indicator so the state is never ambiguous.
+The GUI's `app.manifest` declares `asInvoker`, so the application starts with the
+privileges the user already has and **Windows does not prompt at launch**. A scan
+needs no elevation: `HKCU` and most of `HKCR` are readable as a standard user, and
+asking for administrator rights to read a registry the user can already read would
+be asking for a privilege the scan does not need.
 
-A scan does not strictly require elevation — `HKCU` and much of `HKCR` are readable as a standard
-user. The tool runs elevated for simplicity and to avoid partial results, and the UI says so.
+The steps that write to `HKLM` — the removal and the restore — do need it. Those
+steps are the ones that elevate: the tool writes the plan, starts **itself again**
+with the `runas` verb, and the new process carries out the removal. It takes no
+window, writes down what happened, and exits; the window that asked for the work
+reads the answer back and shows it.
+
+The consequences are deliberate:
+
+- **The elevation happens for exactly the step that needs it.** A user who only
+  ever scans is never prompted.
+- **The elevated step is the same code.** The worker mode runs the same
+  `ApplyEngine` and the same `RestoreService` the window would have run, so there
+  is no second implementation of the removal that could behave differently.
+- **The plan is the hand-off.** The unelevated window writes the plan file, and
+  the elevated process reads it. The plan is immutable and the apply re-checks
+  every target against it, so nothing is removed that the user did not review.
+- **The user is told.** The window says that Windows will ask for administrator
+  rights before the elevated step starts, and the title bar carries an
+  "Administrator" badge whenever the process already holds those rights, so the
+  state is never ambiguous.
 
 ## 2.8 Behaviour details
 

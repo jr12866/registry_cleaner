@@ -1,8 +1,8 @@
 using System.CommandLine;
 using RegistryCleaner.Cli.Formatting;
-using RegistryCleaner.Core.Journaling;
 using RegistryCleaner.Core.Analysis;
 using RegistryCleaner.Core.Findings;
+using RegistryCleaner.Core.Journaling;
 using RegistryCleaner.Core.Reporting;
 using RegistryCleaner.Core.Registry;
 using RegistryCleaner.Core.Rules;
@@ -222,10 +222,10 @@ internal static class ScanCommand
             var finding = findings[i];
             table.AddRow(
                 (i + 1).ToString(),
-                Labels.Tier(finding.Risk),
+                FindingLabels.Tier(finding.Risk),
                 $"{finding.Confidence}%",
                 finding.RuleId,
-                Labels.Category(finding.Category),
+                FindingLabels.Category(finding.Category),
                 finding.Summary);
         }
 

@@ -1,0 +1,542 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="AppTitle" xml:space="preserve">
+    <value>Registry Cleaner</value>
+    <comment>The application name, shown in the title bar and the header.</comment>
+  </data>
+  <data name="TitleBarElevatedSuffix" xml:space="preserve">
+    <value> — Administrator</value>
+    <comment>Appended to the title bar when the process is elevated.</comment>
+  </data>
+
+  <data name="ButtonScan" xml:space="preserve">
+    <value>Scan</value>
+  </data>
+  <data name="ButtonExport" xml:space="preserve">
+    <value>Export report…</value>
+  </data>
+  <data name="ButtonRestore" xml:space="preserve">
+    <value>Restore…</value>
+  </data>
+  <data name="ButtonRuleCatalog" xml:space="preserve">
+    <value>Rule catalog</value>
+  </data>
+  <data name="ButtonCleanSelected" xml:space="preserve">
+    <value>Clean selected</value>
+  </data>
+  <data name="ButtonBackupOnly" xml:space="preserve">
+    <value>Back up only</value>
+  </data>
+  <data name="ButtonCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ButtonRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="ButtonClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ButtonCopyPath" xml:space="preserve">
+    <value>Copy path</value>
+  </data>
+  <data name="ButtonOpenInRegedit" xml:space="preserve">
+    <value>Open in regedit</value>
+  </data>
+  <data name="ButtonRefresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ButtonRestoreThis" xml:space="preserve">
+    <value>Restore this backup</value>
+  </data>
+  <data name="ButtonSelectAllSafe" xml:space="preserve">
+    <value>Select the safe tier</value>
+  </data>
+  <data name="ButtonClearSelection" xml:space="preserve">
+    <value>Clear the selection</value>
+  </data>
+
+  <data name="EmptyTitle" xml:space="preserve">
+    <value>Nothing has been scanned yet</value>
+  </data>
+  <data name="EmptyBody" xml:space="preserve">
+    <value>Registry Cleaner looks for stale registry entries — an uninstall record for a program that is no longer installed, a COM class whose implementation file was deleted, a startup entry pointing at a file that no longer exists — and shows you what it found together with the evidence for each one.</value>
+    <comment>The empty-state explanation shown before the first scan.</comment>
+  </data>
+  <data name="EmptyPromise" xml:space="preserve">
+    <value>Nothing is removed without your selection, every finding carries the reason it was flagged, and every removal is backed by a verified backup that can be put back.</value>
+  </data>
+  <data name="EmptyScanHint" xml:space="preserve">
+    <value>Press Scan to look at this machine. The scan is read-only: it changes nothing.</value>
+  </data>
+
+  <data name="FiltersHeading" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="FilterSearchHint" xml:space="preserve">
+    <value>Search findings…</value>
+  </data>
+  <data name="FilterIncludeSpeculative" xml:space="preserve">
+    <value>Include speculative findings (confidence 40–69)</value>
+  </data>
+  <data name="FilterSortAscending" xml:space="preserve">
+    <value>Sort: risk ascending</value>
+  </data>
+  <data name="FilterSortDescending" xml:space="preserve">
+    <value>Sort: risk descending</value>
+  </data>
+  <data name="FilterClear" xml:space="preserve">
+    <value>Show everything</value>
+    <comment>The filter-tree node that clears the tier, category and rule filter.</comment>
+  </data>
+
+  <data name="ColumnSelect" xml:space="preserve">
+    <value>Select</value>
+    <comment>The header of the column that holds the tick boxes.</comment>
+  </data>
+  <data name="ColumnTier" xml:space="preserve">
+    <value>Tier</value>
+  </data>
+  <data name="ColumnConfidence" xml:space="preserve">
+    <value>Confidence</value>
+  </data>
+  <data name="ColumnRule" xml:space="preserve">
+    <value>Rule</value>
+  </data>
+  <data name="ColumnCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="ColumnSummary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="ColumnLocation" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="ColumnSoftware" xml:space="preserve">
+    <value>Software</value>
+  </data>
+  <data name="ColumnView" xml:space="preserve">
+    <value>View</value>
+    <comment>The registry view column: the same key path can exist in both the 64-bit and the 32-bit view, and they are two different keys.</comment>
+  </data>
+
+  <data name="DetailHeading" xml:space="preserve">
+    <value>Detail</value>
+  </data>
+  <data name="DetailNoSelection" xml:space="preserve">
+    <value>Select a finding to see what it is, why it was flagged, and what removing it would do.</value>
+  </data>
+  <data name="DetailSummary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="DetailWhatItIs" xml:space="preserve">
+    <value>What it is</value>
+  </data>
+  <data name="DetailWhyFlagged" xml:space="preserve">
+    <value>Why it is flagged</value>
+  </data>
+  <data name="DetailEvidence" xml:space="preserve">
+    <value>Evidence</value>
+  </data>
+  <data name="DetailIfRemoved" xml:space="preserve">
+    <value>If you remove it</value>
+  </data>
+  <data name="DetailRiskAndConfidence" xml:space="preserve">
+    <value>Risk and confidence</value>
+  </data>
+  <data name="DetailLocation" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="DetailBackupReference" xml:space="preserve">
+    <value>Backup reference</value>
+  </data>
+  <data name="DetailNone" xml:space="preserve">
+    <value>—</value>
+    <comment>The placeholder for a section that has nothing to say.</comment>
+  </data>
+  <data name="DetailRemoveSafe" xml:space="preserve">
+    <value>Nothing visible will change. This is residue that points at something which is no longer there.</value>
+  </data>
+  <data name="DetailRemoveLow" xml:space="preserve">
+    <value>The program that wrote this entry is no longer installed, so nothing should read it any more.</value>
+  </data>
+  <data name="DetailRemoveModerate" xml:space="preserve">
+    <value>An application that is still installed may still look for this registration. If it does, it may misbehave until it is reinstalled or the registration is put back.</value>
+  </data>
+  <data name="DetailRemoveHigh" xml:space="preserve">
+    <value>System, driver or shell behaviour may depend on this registration. Removing it can affect the machine beyond the application that owns it.</value>
+  </data>
+  <data name="DetailRemoveCritical" xml:space="preserve">
+    <value>This tier is never removed. It is reported for awareness only.</value>
+  </data>
+  <data name="DetailRiskReasonSafe" xml:space="preserve">
+    <value>Removing it cannot plausibly affect running software.</value>
+  </data>
+  <data name="DetailRiskReasonLow" xml:space="preserve">
+    <value>This is administrative residue of a program that is no longer installed.</value>
+  </data>
+  <data name="DetailRiskReasonModerate" xml:space="preserve">
+    <value>This could affect an application that is still installed.</value>
+  </data>
+  <data name="DetailRiskReasonHigh" xml:space="preserve">
+    <value>This could affect system, driver or shell behaviour.</value>
+  </data>
+  <data name="DetailRiskReasonCritical" xml:space="preserve">
+    <value>This is never offered for removal.</value>
+  </data>
+  <data name="DetailConfidenceReason" xml:space="preserve">
+    <value>The confidence says how strongly the evidence supports this finding, which is a different question from how much damage removing it would do.</value>
+  </data>
+  <data name="DetailRuleLabel" xml:space="preserve">
+    <value>Rule {0}</value>
+  </data>
+  <data name="DetailNoBackupReference" xml:space="preserve">
+    <value>No backup holds this entry. The first removal you make writes one.</value>
+  </data>
+
+  <data name="StatusNotScanned" xml:space="preserve">
+    <value>Not scanned yet.</value>
+  </data>
+  <data name="StatusScanning" xml:space="preserve">
+    <value>Scanning…</value>
+  </data>
+  <data name="StatusNothingFound" xml:space="preserve">
+    <value>No stale entries found. Scanned {0} registry views with {1} rules in {2}.</value>
+  </data>
+  <data name="StatusSummary" xml:space="preserve">
+    <value>{0} findings · {1} selected · about {2}</value>
+  </data>
+  <data name="StatusNothingSelected" xml:space="preserve">
+    <value>Nothing selected</value>
+  </data>
+  <data name="StatusTierBreakdown" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="StatusApplying" xml:space="preserve">
+    <value>Removing the selected items…</value>
+  </data>
+  <data name="StatusElevationNote" xml:space="preserve">
+    <value>Windows will ask for administrator rights for this step.</value>
+  </data>
+  <data name="StatusScannedAt" xml:space="preserve">
+    <value>scanned {0}</value>
+  </data>
+  <data name="StatusMachine" xml:space="preserve">
+    <value>{0} · {1} of {2} findings</value>
+  </data>
+
+  <data name="ProgressStarting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="ProgressBuildingIndex" xml:space="preserve">
+    <value>Building the reference index…</value>
+  </data>
+  <data name="ProgressRunningRules" xml:space="preserve">
+    <value>Running the rules…</value>
+  </data>
+  <data name="ProgressFinishing" xml:space="preserve">
+    <value>Scoring the findings…</value>
+  </data>
+  <data name="ProgressRuleDone" xml:space="preserve">
+    <value>{0} · {1} of {2} rules done</value>
+  </data>
+  <data name="ProgressCancelScan" xml:space="preserve">
+    <value>Cancel the scan</value>
+  </data>
+  <data name="ProgressCancelled" xml:space="preserve">
+    <value>The scan was cancelled. Nothing was changed.</value>
+  </data>
+  <data name="ProgressFailed" xml:space="preserve">
+    <value>The scan failed: {0}</value>
+  </data>
+
+  <data name="ConfirmTitle" xml:space="preserve">
+    <value>Remove the selected items</value>
+  </data>
+  <data name="ConfirmCount" xml:space="preserve">
+    <value>Remove {0} selected item(s)?</value>
+  </data>
+  <data name="ConfirmAllLowRisk" xml:space="preserve">
+    <value>They are all low-risk.</value>
+  </data>
+  <data name="ConfirmModerateWarning" xml:space="preserve">
+    <value>Some of them may affect applications that are currently installed.</value>
+  </data>
+  <data name="ConfirmHighWarning" xml:space="preserve">
+    <value>Some of them may affect system, driver or shell behaviour.</value>
+  </data>
+  <data name="ConfirmHighestTier" xml:space="preserve">
+    <value>Highest tier in the selection: {0}</value>
+  </data>
+  <data name="ConfirmModerateCheck" xml:space="preserve">
+    <value>I understand that these may affect applications that are currently installed.</value>
+  </data>
+  <data name="ConfirmHighPrompt" xml:space="preserve">
+    <value>Type REMOVE to confirm:</value>
+  </data>
+  <data name="ConfirmBackupHeading" xml:space="preserve">
+    <value>A verified backup is written first</value>
+  </data>
+  <data name="ConfirmBackupLocation" xml:space="preserve">
+    <value>Backup: {0}</value>
+  </data>
+  <data name="ConfirmUndoCommand" xml:space="preserve">
+    <value>Undo: {0}</value>
+  </data>
+  <data name="ConfirmUndoHint" xml:space="preserve">
+    <value>You can also undo this from the Restore… button afterwards.</value>
+  </data>
+
+  <data name="ApplyTitle" xml:space="preserve">
+    <value>The removal has finished</value>
+  </data>
+  <data name="ApplyRemoved" xml:space="preserve">
+    <value>{0} removed</value>
+  </data>
+  <data name="ApplySkipped" xml:space="preserve">
+    <value>{0} skipped</value>
+  </data>
+  <data name="ApplyFailed" xml:space="preserve">
+    <value>{0} failed</value>
+  </data>
+  <data name="ApplyBackup" xml:space="preserve">
+    <value>Backup: {0}</value>
+  </data>
+  <data name="ApplyUndo" xml:space="preserve">
+    <value>Undo: {0}</value>
+  </data>
+  <data name="ApplyUndoButton" xml:space="preserve">
+    <value>Undo this removal</value>
+  </data>
+  <data name="ApplyPartial" xml:space="preserve">
+    <value>The removal was partial. The journal says which items did not go, and the backup holds everything that was captured.</value>
+  </data>
+  <data name="ApplyNothingSelected" xml:space="preserve">
+    <value>Nothing is selected. Select at least one item first.</value>
+  </data>
+  <data name="ApplyBackupOnlyTitle" xml:space="preserve">
+    <value>The backup has been written</value>
+  </data>
+  <data name="ApplyBackupOnlyBody" xml:space="preserve">
+    <value>{0} item(s) were captured into a verified backup. Nothing was removed — this backup is a restore point you can use later.</value>
+  </data>
+
+  <data name="BackupHistoryTitle" xml:space="preserve">
+    <value>Backups</value>
+  </data>
+  <data name="BackupHistoryIntro" xml:space="preserve">
+    <value>Every removal the tool makes writes a backup first. These are the ones on this machine.</value>
+  </data>
+  <data name="BackupColumnId" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="BackupColumnCreated" xml:space="preserve">
+    <value>Taken</value>
+  </data>
+  <data name="BackupColumnEntries" xml:space="preserve">
+    <value>Entries</value>
+  </data>
+  <data name="BackupColumnVerifies" xml:space="preserve">
+    <value>Verifies</value>
+  </data>
+  <data name="BackupVerifiesYes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="BackupVerifiesNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="BackupNone" xml:space="preserve">
+    <value>There are no backups yet. One is written the first time you remove something.</value>
+  </data>
+  <data name="BackupRestoreQuestion" xml:space="preserve">
+    <value>Restore {0} item(s) from backup {1}?</value>
+  </data>
+  <data name="BackupRestoreNote" xml:space="preserve">
+    <value>Only what the backup captured is put back. The backup is archived, not deleted.</value>
+  </data>
+  <data name="BackupRestoreNeedsElevation" xml:space="preserve">
+    <value>Restoring writes to the registry, so Windows will ask for administrator rights.</value>
+  </data>
+  <data name="BackupDoesNotVerify" xml:space="preserve">
+    <value>This backup does not verify, so it cannot be restored from. Run "rc verify" for the details.</value>
+  </data>
+  <data name="BackupUnreadable" xml:space="preserve">
+    <value>This backup cannot be read: {0}</value>
+  </data>
+
+  <data name="RuleCatalogWindowTitle" xml:space="preserve">
+    <value>Rule catalog</value>
+  </data>
+  <data name="RuleCatalogIntro" xml:space="preserve">
+    <value>These are the rules the tool looks for. Most run on every scan; the opt-in ones have to be asked for by name.</value>
+  </data>
+  <data name="RuleColumnId" xml:space="preserve">
+    <value>Rule</value>
+  </data>
+  <data name="RuleColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="RuleColumnCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="RuleColumnTier" xml:space="preserve">
+    <value>Tier</value>
+  </data>
+  <data name="RuleColumnConfidence" xml:space="preserve">
+    <value>Confidence</value>
+  </data>
+  <data name="RuleColumnDescription" xml:space="preserve">
+    <value>What it looks for</value>
+  </data>
+  <data name="RuleColumnRuns" xml:space="preserve">
+    <value>Runs</value>
+  </data>
+  <data name="RuleOptIn" xml:space="preserve">
+    <value>Opt-in</value>
+  </data>
+  <data name="RuleRunsByDefault" xml:space="preserve">
+    <value>Runs by default</value>
+  </data>
+
+  <data name="ErrorTitle" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="ErrorJournalPath" xml:space="preserve">
+    <value>Journal: {0}</value>
+  </data>
+  <data name="ErrorShowDetails" xml:space="preserve">
+    <value>Show details</value>
+  </data>
+  <data name="ErrorHideDetails" xml:space="preserve">
+    <value>Hide details</value>
+  </data>
+  <data name="ErrorDismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+
+  <data name="ElevationDeclined" xml:space="preserve">
+    <value>The elevation request was declined, so nothing was changed.</value>
+  </data>
+  <data name="ElevationRequired" xml:space="preserve">
+    <value>Administrator rights are needed for this step.</value>
+  </data>
+
+  <data name="TierSafe" xml:space="preserve">
+    <value>Safe</value>
+  </data>
+  <data name="TierLow" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="TierModerate" xml:space="preserve">
+    <value>Moderate</value>
+  </data>
+  <data name="TierHigh" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="TierCritical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+
+  <data name="ViewNative" xml:space="preserve">
+    <value>64-bit</value>
+  </data>
+  <data name="View32" xml:space="preserve">
+    <value>32-bit</value>
+  </data>
+  <data name="ViewDefault" xml:space="preserve">
+    <value>Native</value>
+  </data>
+
+  <data name="BytesFormat" xml:space="preserve">
+    <value>{0} KB</value>
+  </data>
+  <data name="ExportDialogTitle" xml:space="preserve">
+    <value>Export the scan report</value>
+  </data>
+  <data name="ExportWritten" xml:space="preserve">
+    <value>The report was written to {0}. Nothing was changed: the scan is read-only.</value>
+  </data>
+  <data name="PathCopied" xml:space="preserve">
+    <value>The path was copied to the clipboard.</value>
+  </data>
+  <data name="RegeditFailed" xml:space="preserve">
+    <value>The Registry Editor could not be started: {0}</value>
+  </data>
+  <data name="HeaderElevatedBadge" xml:space="preserve">
+    <value>Administrator</value>
+    <comment>The badge shown when the process is already elevated.</comment>
+  </data>
+  <data name="HeaderStandardBadge" xml:space="preserve">
+    <value>Standard privileges</value>
+    <comment>Explains that the scan needs no administrator rights, and the apply will ask for them.</comment>
+  </data>
+  <data name="UndoCommandPlaceholder" xml:space="preserve">
+    <value>rc restore &lt;backup-id&gt;</value>
+    <comment>The shape of the undo command, before the backup's identifier is known.</comment>
+  </data>
+  <data name="UndoCommandFormat" xml:space="preserve">
+    <value>rc restore {0}</value>
+    <comment>The command that undoes a removal, with the backup's identifier.</comment>
+  </data>
+  <data name="BackupRootLabel" xml:space="preserve">
+    <value>Backups are kept in {0}</value>
+  </data>
+</root>

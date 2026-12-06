@@ -1,23 +1,22 @@
-using RegistryCleaner.Cli.Formatting;
-using RegistryCleaner.Core.Analysis;
 using RegistryCleaner.Core.Findings;
 
-namespace RegistryCleaner.Cli.Commands;
+namespace RegistryCleaner.Core.Analysis;
 
 /// <summary>
 /// The filters that narrow a scan down to the findings a user asked for.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>rc scan</c> and <c>rc export</c> accept the same filters, and they have to mean
+/// The CLI and the GUI both let a user narrow a scan down, and they have to mean
 /// the same thing: a report that shows something the console did not would be a
-/// report nobody can trust. So the filtering lives here, once.
+/// report nobody can trust. So the filtering lives in the core, once, and both
+/// front-ends call it.
 /// </para>
 /// </remarks>
-internal static class FindingFilters
+public static class FindingFilters
 {
     /// <summary>
-    /// Applies the command-line filters to a scan result.
+    /// Applies the filters to a scan result.
     /// </summary>
     /// <param name="result">The scan result to filter.</param>
     /// <param name="severities">The risk tiers to keep. Empty means every tier except critical.</param>
@@ -104,7 +103,7 @@ internal static class FindingFilters
 
         foreach (var severity in severities)
         {
-            if (!Labels.TryParseTier(severity, out var tier))
+            if (!FindingLabels.TryParseTier(severity, out var tier))
             {
                 error = $"Unknown severity '{severity}'. Use safe, low, moderate, high or critical.";
                 return [];

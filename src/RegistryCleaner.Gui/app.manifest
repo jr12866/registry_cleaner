@@ -3,13 +3,20 @@
   <assemblyIdentity version="1.0.0.0" name="RegistryCleaner.app" />
 
   <!--
-    The tool writes to HKLM, so it runs elevated for its whole lifetime rather than
-    prompting halfway through an apply. See docs/UI.md section 2.7.
+    The application starts with the privileges the user already has.
+
+    A scan needs no elevation at all — HKCU and most of HKCR are readable as a
+    standard user — so demanding administrator rights at launch would ask for a
+    UAC prompt on every launch to read a registry the user can already read.
+
+    The apply and the restore are the parts that write to HKLM, and those are the
+    parts that elevate: the tool relaunches itself with the "runas" verb for
+    exactly that step, and only that step. See docs/UI.md section 2.7.
   -->
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
-        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>

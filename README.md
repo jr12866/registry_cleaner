@@ -89,6 +89,18 @@ registry-cleaner/
 - **WPF GUI**: severity tree with counts, sortable findings grid, detail pane with evidence,
   tiered confirmation dialogs, backup history.
 
+## Running the GUI
+
+```powershell
+dotnet build src\RegistryCleaner.Gui\RegistryCleaner.Gui.csproj -c Release
+src\RegistryCleaner.Gui\bin\Release\net11.0-windows\RegistryCleaner.exe
+```
+
+The window starts with the privileges you already have, so scanning never asks for
+administrator rights. The removal and the restore are the steps that need them, and
+those are the steps where Windows asks — the tool restarts itself with the `runas`
+verb for exactly that step and reports the result back to the window.
+
 ## What it will not do
 
 - **Debloat Windows.** Out of scope permanently.

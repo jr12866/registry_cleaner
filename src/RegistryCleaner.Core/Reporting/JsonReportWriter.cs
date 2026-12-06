@@ -78,13 +78,5 @@ public static class JsonReportWriter
     /// <summary>
     /// The short tier name used on the command line and in reports.
     /// </summary>
-    public static string TierName(RiskTier tier) => tier switch
-    {
-        RiskTier.Safe => "S1",
-        RiskTier.Low => "S2",
-        RiskTier.Moderate => "S3",
-        RiskTier.High => "S4",
-        RiskTier.Critical => "S5",
-        _ => "S?",
-    };
+    public static string TierName(RiskTier tier) => FindingLabels.Tier(tier);
 }

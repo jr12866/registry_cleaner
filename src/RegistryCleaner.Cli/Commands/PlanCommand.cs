@@ -1,4 +1,6 @@
 using System.CommandLine;
+using RegistryCleaner.Core.Analysis;
+using RegistryCleaner.Core.Findings;
 using RegistryCleaner.Core.Journaling;
 using RegistryCleaner.Core.Remediation;
 using RegistryCleaner.Core.Registry;
@@ -192,7 +194,7 @@ internal static class PlanCommand
                      .GroupBy(entry => entry.Risk)
                      .OrderBy(group => (int)group.Key))
         {
-            Console.WriteLine($"  {Formatting.Labels.Tier(group.Key)}: {group.Count()}");
+            Console.WriteLine($"  {FindingLabels.Tier(group.Key)}: {group.Count()}");
         }
 
         Console.WriteLine("  Nothing was removed. Applying a plan is a separate, confirmed step.");

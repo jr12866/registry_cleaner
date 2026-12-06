@@ -19,4 +19,12 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
   </ItemGroup>
+  <ItemGroup Label="Presentation">
+    <!--
+      CommunityToolkit.Mvvm — the MVVM plumbing for the WPF front-end.
+      MIT-licensed, offline, no telemetry. Added in M4; the CLI and the Core
+      do not use it.
+    -->
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
 </Project>

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using RegistryCleaner.Core.Analysis;
 using RegistryCleaner.Core.Journaling;
 using RegistryCleaner.Core.Reporting;
 using RegistryCleaner.Core.Registry;

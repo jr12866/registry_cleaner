@@ -1,4 +1,5 @@
 using System.CommandLine;
+using RegistryCleaner.Core.Analysis;
 using RegistryCleaner.Core.Configuration;
 using RegistryCleaner.Core.Findings;
 using RegistryCleaner.Core.Journaling;
@@ -334,7 +335,7 @@ internal static class ApplyCommand
         // No --yes: the user is asked, and the question escalates with the tier
         // (docs/SAFETY.md §5). The answer fills the same fields the flags fill.
         Console.WriteLine($"Remove {plan.Entries.Count} selected item(s). A verified backup is written first.");
-        Console.WriteLine($"  Highest tier: {Formatting.Labels.Tier(highest)}");
+        Console.WriteLine($"  Highest tier: {FindingLabels.Tier(highest)}");
 
         if (missing.Contains("--accept-high"))
         {
@@ -396,7 +397,7 @@ internal static class ApplyCommand
                      .GroupBy(item => item.Risk)
                      .OrderBy(group => (int)group.Key))
         {
-            Console.WriteLine($"  {Formatting.Labels.Tier(group.Key)}   {group.Count()}");
+            Console.WriteLine($"  {FindingLabels.Tier(group.Key)}   {group.Count()}");
         }
 
         Console.WriteLine($"  Skipped {result.SkippedCount}");

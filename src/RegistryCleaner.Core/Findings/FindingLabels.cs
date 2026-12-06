@@ -1,11 +1,16 @@
-using RegistryCleaner.Core.Findings;
-
-namespace RegistryCleaner.Cli.Formatting;
+namespace RegistryCleaner.Core.Findings;
 
 /// <summary>
-/// The short, human-facing labels used on the command line.
+/// The short, human-facing labels for a finding's tier and category.
 /// </summary>
-public static class Labels
+/// <remarks>
+/// <para>
+/// One implementation, shared by every front-end. The CLI prints these labels in
+/// its tables and the GUI shows them in its list, and a label that differed
+/// between the two would be a label nobody can trust.
+/// </para>
+/// </remarks>
+public static class FindingLabels
 {
     /// <summary>
     /// The label for a risk tier, such as <c>S2</c>.

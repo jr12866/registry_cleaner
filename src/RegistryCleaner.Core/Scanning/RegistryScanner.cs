@@ -32,6 +32,7 @@ public sealed class RegistryScanner
     private readonly ProtectedPathGuard _guard;
     private readonly RiskTierer _tierer;
     private readonly IScanLogger _logger;
+    private readonly IScanProgress? _progress;
 
     /// <summary>
     /// Creates a scanner.
@@ -41,13 +42,15 @@ public sealed class RegistryScanner
         IFileSystemProbe fileSystem,
         ProtectedPathGuard? guard = null,
         IScanLogger? logger = null,
-        RiskTierer? tierer = null)
+        RiskTierer? tierer = null,
+        IScanProgress? progress = null)
     {
         _reader = reader;
         _fileSystem = fileSystem;
         _guard = guard ?? new ProtectedPathGuard();
         _tierer = tierer ?? new RiskTierer();
         _logger = logger ?? NullScanLogger.Instance;
+        _progress = progress;
     }
 
     /// <summary>
@@ -58,15 +61,24 @@ public sealed class RegistryScanner
         var startedAt = DateTimeOffset.Now;
         var ruleList = (rules ?? RuleCatalog.Default).ToArray();
 
+        ReportPhase(ScanPhase.Starting, "Starting the scan…");
+
         // The reference index comes first: a rule may not claim that something is an
         // orphan without it, and building it before the rules run means they all see
         // the same map.
         _logger.Info("Building the reference index…");
+        ReportPhase(ScanPhase.BuildingReferenceIndex, "Building the reference index…");
         var index = new ReferenceIndexBuilder(_reader, _logger).Build(cancellation: cancellation);
         _logger.Info($"Reference index: {index.DefinitionCount} definitions, {index.ReferencedGuidCount} referenced GUIDs.");
 
         var context = new ScanContext(_reader, index, _fileSystem, _logger, cancellation);
         var collected = new ConcurrentBag<Finding>();
+
+        ReportPhase(ScanPhase.RunningRules, $"Running {ruleList.Length} rules…");
+
+        // The rules run in parallel, so the count of finished rules is shared state
+        // and is only ever moved by an atomic increment.
+        var completed = 0;
 
         Parallel.ForEach(ruleList, new ParallelOptions { CancellationToken = cancellation }, rule =>
         {
@@ -86,7 +98,16 @@ public sealed class RegistryScanner
                 // One rule failing must not take the whole scan down.
                 _logger.Warn($"Rule {rule.Id} failed: {ex.Message}");
             }
+            finally
+            {
+                // A rule that failed is still a rule that finished, so the count is
+                // taken here rather than on the happy path only.
+                var done = Interlocked.Increment(ref completed);
+                ReportRuleCompleted(rule.Id, done, ruleList.Length);
+            }
         });
+
+        ReportPhase(ScanPhase.Finishing, "Scoring the findings…");
 
         var findings = collected
             .Select(finding => _guard.Evaluate(finding))
@@ -102,5 +123,53 @@ public sealed class RegistryScanner
         _logger.Info($"Scan finished: {findings.Length} findings in {duration.TotalSeconds:F1}s.");
 
         return new ScanResult(findings, startedAt, duration, ruleList.Length, 4, index.ReferencedGuidCount);
+    }
+
+    /// <summary>
+    /// Tells the progress sink that the scan moved to a new phase.
+    /// </summary>
+    /// <remarks>
+    /// A sink that throws must not fail the scan: progress is a courtesy to the
+    /// front-end, not a result.
+    /// </remarks>
+    private void ReportPhase(ScanPhase phase, string message)
+    {
+        var progress = _progress;
+
+        if (progress is null)
+        {
+            return;
+        }
+
+        try
+        {
+            progress.ReportPhase(phase, message);
+        }
+        catch (Exception)
+        {
+            // Deliberately ignored: a broken progress display cannot stop a scan.
+        }
+    }
+
+    /// <summary>
+    /// Tells the progress sink that a rule finished.
+    /// </summary>
+    private void ReportRuleCompleted(string ruleId, int completed, int total)
+    {
+        var progress = _progress;
+
+        if (progress is null)
+        {
+            return;
+        }
+
+        try
+        {
+            progress.ReportRuleCompleted(ruleId, completed, total);
+        }
+        catch (Exception)
+        {
+            // Deliberately ignored: a broken progress display cannot stop a scan.
+        }
     }
 }

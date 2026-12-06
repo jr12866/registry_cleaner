@@ -40,14 +40,17 @@ C:\git\registry_cleaner\
 │   │   │   ├── InstallerProductCode.cs         # M1 — squished product codes
 │   │   │   ├── ConfidenceScorer.cs
 │   │   │   ├── RiskTierer.cs
+│   │   │   ├── FindingFilters.cs               # M4 — the filters the CLI and the GUI share
 │   │   │   └── ScanResult.cs                   # M1
 │   │   ├── Findings\
 │   │   │   ├── Finding.cs
 │   │   │   ├── RiskTier.cs
 │   │   │   ├── FindingKind.cs
-│   │   │   └── FindingCategory.cs
+│   │   │   ├── FindingCategory.cs
+│   │   │   └── FindingLabels.cs                # M4 — the tier and category labels
 │   │   ├── Logging\
-│   │   │   └── IScanLogger.cs                  # M1
+│   │   │   ├── IScanLogger.cs                  # M1
+│   │   │   └── IScanProgress.cs                # M4 — scan progress for the GUI
 │   │   ├── Rules\
 │   │   │   ├── IRegistryRule.cs
 │   │   │   ├── ScanContext.cs
@@ -120,7 +123,7 @@ C:\git\registry_cleaner\
 │   │   ├── Commands\{Scan,Plan,Apply,Restore,Verify,Rules,Export}.cs
 │   │   ├── Commands\{Backup,Backups}.cs      # M3 — the backup commands
 │   │   ├── Commands\ActionJournal.cs          # M3 — the journal a command writes to
-│   │   ├── Commands\{FindingFilters,RuleSelection}.cs   # M2 — the shared filters
+│   │   ├── Commands\RuleSelection.cs          # M2 — the rules a command runs
 │   │   └── Formatting\{ConsoleTable,ColorOutput}.cs
 │   └── RegistryCleaner.Gui\         # net11.0-windows, WinExe, UseWPF
 │       ├── App.xaml / App.xaml.cs
