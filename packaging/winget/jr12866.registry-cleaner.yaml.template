@@ -1,0 +1,64 @@
+# The winget manifest for Registry Cleaner.
+#
+# This file is a template. tools\Build-Release.ps1 fills in the version, the
+# SHA-256 of the archive and the release date, and writes the finished
+# manifest to artifacts\release\winget\.
+#
+# To submit it, open a pull request against microsoft/winget-pkgs with the
+# file at:
+#
+#     manifests/j/jr12866/registry-cleaner/<version>/jr12866.registry-cleaner.yaml
+#
+# The version in the path and the PackageVersion below must agree. See
+# packaging\winget\README.md for the whole procedure.
+
+PackageIdentifier: jr12866.RegistryCleaner
+PackageVersion: __PACKAGE_VERSION__
+DefaultLocale: en-US
+ManifestType: installer
+ManifestVersion: 1.6.0
+
+Publisher: __PUBLISHER__
+PublisherUrl: https://github.com/jr12866
+PublisherSupportUrl: https://github.com/jr12866/registry_cleaner/issues
+Author: __AUTHOR__
+
+PackageName: Registry Cleaner
+PackageUrl: https://github.com/jr12866/registry_cleaner
+License: MIT
+LicenseUrl: https://github.com/jr12866/registry_cleaner/blob/main/LICENSE
+
+ShortDescription: A Windows registry cleaner that ranks every finding by severity and leaves the choice to you.
+
+Description: |-
+  Registry Cleaner scans the Windows registry for stale, orphaned and leftover
+  entries, ranks every finding by severity, and lets you choose exactly what
+  gets removed.
+
+  Every finding carries evidence - the missing path, the unreferenced GUID, the
+  string that failed to resolve - and a risk tier, so "how risky" and "how sure"
+  are never conflated. Nothing is removed that you did not select, and every
+  removal is reversible: a verified backup is written before the first byte
+  changes, and the restore puts it back.
+
+  The tool never makes a network call, sends no telemetry, and never writes to a
+  protected path.
+
+ReleaseNotesUrl: __RELEASE_NOTES_URL__
+ReleaseDate: __RELEASE_DATE__
+
+Tags:
+  - registry
+  - cleaner
+  - cleanup
+  - windows
+  - system-tools
+
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: RegistryCleaner.exe
+    PortableCommandAlias: RegistryCleaner
+
+InstallerUrl: https://github.com/jr12866/registry_cleaner/releases/download/v__PACKAGE_VERSION__/RegistryCleaner-__PACKAGE_VERSION__-win-x64.zip
+InstallerSha256: __INSTALLER_SHA256__
