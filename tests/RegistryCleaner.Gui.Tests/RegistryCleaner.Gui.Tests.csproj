@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RegistryCleaner.Gui.Tests
+    The xUnit suite for the WPF layer. The view model reaches the screen, the
+    registry and the elevated step through interfaces, so everything it decides
+    can be tested without any of them. See docs/ARCHITECTURE.md.
+  -->
+
+  <PropertyGroup>
+    <RootNamespace>RegistryCleaner.Gui.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!--
+      The view model speaks in WPF types — Visibility, ICollectionView, the
+      clipboard — so the test host needs the WPF assemblies too.
+    -->
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RegistryCleaner.Gui\RegistryCleaner.Gui.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

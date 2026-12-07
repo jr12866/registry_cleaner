@@ -38,9 +38,9 @@ internal sealed class WpfDialogService : IDialogService
     }
 
     /// <inheritdoc />
-    public void ShowResult(WorkerEnvelope envelope, string? undoCommand)
+    public void ShowResult(WorkerEnvelope envelope, string? undoCommand, Func<Task>? undo)
     {
-        var window = new ResultWindow(envelope, undoCommand, BuildUndo(envelope))
+        var window = new ResultWindow(envelope, undoCommand, undo)
         {
             Owner = _owner,
         };
@@ -49,9 +49,9 @@ internal sealed class WpfDialogService : IDialogService
     }
 
     /// <inheritdoc />
-    public void ShowBackupHistory()
+    public void ShowBackupHistory(Func<BackupInfo, Task> restore)
     {
-        var window = new BackupHistoryWindow(RestoreAsync)
+        var window = new BackupHistoryWindow(restore)
         {
             Owner = _owner,
         };
@@ -96,69 +96,8 @@ internal sealed class WpfDialogService : IDialogService
             MessageBoxImage.Warning);
     }
 
-    /// <summary>
-    /// Builds the action that puts a removal back, when the result offers one.
-    /// </summary>
-    private Func<Task>? BuildUndo(WorkerEnvelope envelope)
-    {
-        if (!string.Equals(envelope.Operation, "apply", StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        if (envelope.BackupDirectory is null)
-        {
-            return null;
-        }
-
-        return () => RestoreAsync(envelope.BackupDirectory, envelope.BackupId);
-    }
-
-    /// <summary>
-    /// Restores a backup the user chose from the history.
-    /// </summary>
-    private async Task RestoreAsync(BackupInfo backup)
-    {
-        if (!ConfirmRestore(backup.EntryCount, backup.Id))
-        {
-            return;
-        }
-
-        await RestoreAsync(backup.Directory, backup.Id);
-    }
-
-    /// <summary>
-    /// Restores a backup and shows what happened.
-    /// </summary>
-    private async Task RestoreAsync(string directory, string? backupId)
-    {
-        var request = new WorkerRequest(
-            WorkerOperation.Restore,
-            directory,
-            PlanFileService.ResultPath(),
-            false,
-            false,
-            false);
-
-        var envelope = await ElevatedRunner.RunAsync(request, CancellationToken.None);
-
-        if (envelope.Succeeded)
-        {
-            new ResultWindow(envelope, null)
-            {
-                Owner = _owner,
-            }.ShowDialog();
-
-            return;
-        }
-
-        ShowMessage(envelope.Error ?? Strings.ErrorTitle, null);
-    }
-
-    /// <summary>
-    /// Asks the user to confirm a restore.
-    /// </summary>
-    private bool ConfirmRestore(int entryCount, string backupId)
+    /// <inheritdoc />
+    public bool ConfirmRestore(int entryCount, string backupId)
     {
         var message =
             string.Format(Strings.BackupRestoreQuestion, entryCount, backupId) +

@@ -43,12 +43,14 @@ internal interface IDialogService
     /// </summary>
     /// <param name="envelope">What happened.</param>
     /// <param name="undoCommand">The command that undoes it, when there is one.</param>
-    void ShowResult(WorkerEnvelope envelope, string? undoCommand);
+    /// <param name="undo">The action that undoes it, when the window should offer one.</param>
+    void ShowResult(WorkerEnvelope envelope, string? undoCommand, Func<Task>? undo);
 
     /// <summary>
     /// Shows the backups on this machine and offers to restore one.
     /// </summary>
-    void ShowBackupHistory();
+    /// <param name="restore">The action that restores a chosen backup.</param>
+    void ShowBackupHistory(Func<BackupInfo, Task> restore);
 
     /// <summary>
     /// Shows the rule catalog.
@@ -67,4 +69,12 @@ internal interface IDialogService
     /// <param name="message">The message.</param>
     /// <param name="detail">The technical detail behind it, if there is any.</param>
     void ShowMessage(string message, string? detail);
+
+    /// <summary>
+    /// Asks the user to confirm a restore.
+    /// </summary>
+    /// <param name="entryCount">How many targets the backup holds.</param>
+    /// <param name="backupId">Which backup it is.</param>
+    /// <returns>Whether the user agreed to the restore.</returns>
+    bool ConfirmRestore(int entryCount, string backupId);
 }

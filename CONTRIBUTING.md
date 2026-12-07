@@ -1,4 +1,4 @@
-# Contributing to Registry Cleaner
+﻿# Contributing to Registry Cleaner
 
 Thanks for helping. This document explains how to build the project, how the code is structured,
 and — importantly — the rules a new detection rule has to follow before it can be merged.
@@ -49,7 +49,8 @@ src\RegistryCleaner.Cli\bin\Release\net11.0-windows\rc.exe --help
 | `src/RegistryCleaner.Cli` | The `rc` command-line interface |
 | `src/RegistryCleaner.Gui` | The WPF desktop application |
 | `tests/RegistryCleaner.TestHarness` | In-memory fake registry and rule fixtures |
-| `tests/RegistryCleaner.Core.Tests` | xUnit test suite |
+| 	ests/RegistryCleaner.Core.Tests | xUnit test suite for the Core |
+| 	ests/RegistryCleaner.Gui.Tests | xUnit test suite for the view model — no screen, no registry, no UAC prompt |
 | `docs/` | The design documents — **read `docs/SAFETY.md` before touching anything that writes** |
 
 **The single most important structural rule:** `RegistryCleaner.Core` must never reference the

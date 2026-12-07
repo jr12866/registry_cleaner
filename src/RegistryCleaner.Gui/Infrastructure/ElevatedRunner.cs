@@ -25,12 +25,12 @@ namespace RegistryCleaner.Gui.Infrastructure;
 /// one.
 /// </para>
 /// </remarks>
-internal static class ElevatedRunner
+internal sealed class ElevatedRunner : IWorkerRunner
 {
     /// <summary>
     /// Whether this process is already elevated.
     /// </summary>
-    public static bool IsElevated => ElevationGuard.IsElevated();
+    public bool IsElevated => ElevationGuard.IsElevated();
 
     /// <summary>
     /// Carries out a request, elevating if it has to.
@@ -38,7 +38,7 @@ internal static class ElevatedRunner
     /// <param name="request">What to do.</param>
     /// <param name="cancellation">Stops the wait when signalled.</param>
     /// <returns>What happened.</returns>
-    public static async Task<WorkerEnvelope> RunAsync(WorkerRequest request, CancellationToken cancellation)
+    public async Task<WorkerEnvelope> RunAsync(WorkerRequest request, CancellationToken cancellation)
     {
         if (IsElevated)
         {

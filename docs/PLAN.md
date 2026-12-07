@@ -1,4 +1,4 @@
-# Registry Cleaner — Master Plan
+﻿# Registry Cleaner — Master Plan
 
 **Status:** Planning (no code written yet)
 **Target:** Windows 11 (Home and Pro), 64-bit
@@ -183,7 +183,7 @@ Estimates assume one developer with AI assistance and a Windows 11 test machine.
 | **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | ✅ **Complete** |
 | **M3 — Apply + restore** | Backup writer (`.reg` + manifest), verification, journal, apply engine, `restore` command, round-trip fixture test | 3 days | ✅ **Complete** |
 | **M4 — WPF GUI** | Scan → filter → review → select → clean → undo flow, detail pane, confirmation dialogs, elevation handling | 3 days | ✅ **Complete** |
-| **M5 — Hardening + ship** | Test coverage, performance pass on large hives, single-file publish profiles, installer/bundle, user documentation | 2 days | — |
+| **M5 — Hardening + ship** | Test coverage (the GUI layer has its suite now; this widens it), performance pass on large hives, single-file publish profiles, installer/bundle, user documentation | 2 days | — |
 
 Total ≈ **2 weeks**. Milestones M0–M2 deliver a fully usable CLI. The GUI is the last piece, so the
 product is valuable well before the schedule ends.
@@ -294,7 +294,7 @@ compares the registry before and after.
 | Localization | Every string in the interface is a resource in `Resources\Strings.resx`, generated into a typed accessor by `tools\Generate-Strings.ps1`, so XAML refers to it as `{x:Static}` and the compiler checks the name |
 | Theme | The palette follows the system light/dark setting, read from the registry through the same reader the rest of the tool uses |
 | Dependency | `CommunityToolkit.Mvvm` 8.4.2 — MIT, offline, no telemetry. The only dependency the project has that the framework does not ship |
-| Tests | **403 passing** (375 from M3, 28 new) — the filters and the labels, which had none, now do |
+| Tests | **474 passing** — 403 in the Core (375 from M3, 28 new for the filters and the labels, which had none) and **71 for the GUI**. The view model reaches everything outside itself through four interfaces, so every decision it makes is tested without a screen, a registry, or a UAC prompt |
 
 The GUI calls the same `ApplyEngine`, `BackupWriter` and `RestoreService` the CLI calls, so the undo
 button and `rc restore` cannot behave differently: the button *is* a restore, run by the same code.

@@ -36,7 +36,7 @@ internal sealed record ScanProgress(
 /// the reader it is given has no write capability at all.
 /// </para>
 /// </remarks>
-internal sealed class ScanService
+internal sealed class ScanService : IScanService
 {
     /// <summary>
     /// Runs a scan.

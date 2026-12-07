@@ -127,30 +127,75 @@ C:\git\registry_cleaner\
 │   │   └── Formatting\{ConsoleTable,ColorOutput}.cs
 │   └── RegistryCleaner.Gui\         # net11.0-windows, WinExe, UseWPF
 │       ├── App.xaml / App.xaml.cs
-│       ├── app.manifest               # requireAdministrator
+│       ├── app.manifest               # asInvoker — the elevated steps elevate themselves
+│       ├── MainWindow.xaml / MainWindow.xaml.cs
 │       ├── ViewModels\
-│       │   ├── MainViewModel.cs
-│       │   ├── FindingsViewModel.cs
-│       │   ├── FindingDetailViewModel.cs
-│       │   └── RelayCommand.cs
-│       ├── Views\
-│       │   ├── MainWindow.xaml
-│       │   ├── FindingDetailPane.xaml
-│       │   ├── ConfirmationDialog.xaml
-│       │   └── BackupHistoryWindow.xaml
-│       └── Controls\
-│           ├── SeverityBadge.xaml
-│           └── ConfidenceBar.xaml
+│       │   └── MainViewModel.cs        # every decision the window makes
+│       ├── Models\
+│       │   ├── FindingRow.cs           # one finding, as the table shows it
+│       │   ├── FilterNode.cs           # one node of the filter tree
+│       │   └── RowCollection.cs
+│       ├── Services\
+│       │   ├── IDialogService.cs       # the seam for the windows
+│       │   ├── WpfDialogService.cs
+│       │   ├── IScanService.cs         # the seam for the scan
+│       │   ├── ScanService.cs
+│       │   ├── IPlanService.cs         # the seam for the plan hand-off
+│       │   ├── PlanService.cs
+│       │   ├── PlanFileService.cs
+│       │   ├── BackupHistoryService.cs
+│       │   ├── RegeditLauncher.cs
+│       │   ├── ThemeManager.cs
+│       │   └── GuiAuditJournal.cs
+│       ├── Infrastructure\
+│       │   ├── IWorkerRunner.cs        # the seam for the elevated step
+│       │   ├── ElevatedRunner.cs       # starts the same exe again with "runas"
+│       │   ├── WorkerProtocol.cs       # the command line and the result file
+│       │   └── WorkerRunner.cs         # what the elevated process runs
+│       ├── Windows\
+│       │   ├── ConfirmationWindow.xaml
+│       │   ├── ResultWindow.xaml
+│       │   ├── BackupHistoryWindow.xaml
+│       │   └── RuleCatalogWindow.xaml
+│       ├── Converters\Converters.cs
+│       └── Resources\
+│           ├── Strings.resx / Strings.cs   # every string in the interface
+│           ├── Theme.xaml
+│           └── Themes\{Light,Dark}.xaml
 └── tests\
     ├── RegistryCleaner.TestHarness\  # in-memory registry + fixture loader
     │   ├── FakeRegistryReader.cs
     │   ├── FakeFileSystemProbe.cs
     │   └── Fixtures\
-    └── RegistryCleaner.Core.Tests\    # xUnit
+    ├── RegistryCleaner.Core.Tests\    # xUnit
+    └── RegistryCleaner.Gui.Tests\     # xUnit — the view model, without a screen
+        ├── Fakes\
+        │   ├── FakeDialogService.cs
+        │   ├── FakeScanService.cs
+        │   ├── FakeWorkerRunner.cs
+        │   ├── FakePlanService.cs
+        │   └── TestFindings.cs
+        ├── MainViewModelScanTests.cs
+        ├── MainViewModelDialogTests.cs
+        ├── MainViewModelElevationTests.cs
+        ├── WorkerProtocolTests.cs
+        └── WorkerRunnerTests.cs
 ```
 
 `Core` has **no reference to WPF or the CLI**, and contains **all** rule logic, scoring, safety
 enforcement, and remediation. Both front-ends are thin.
+
+### The seams the GUI is tested through
+
+The view model reaches everything outside itself through four interfaces, and each one
+exists so that the decision can be tested without the thing it decides about:
+
+| Seam | What it stands for | Why it is an interface |
+|---|---|---|
+| `IDialogService` | The windows | The view model decides *what* to ask; the service decides *how* to ask it. |
+| `IScanService` | The registry scan | The real scan takes half a minute and reads the whole registry. |
+| `IPlanService` | Writing the plan file | Writing a plan reads the registry to record what each target looked like. |
+| `IWorkerRunner` | The elevated step | The real one starts a second process and puts a UAC prompt on the screen. |
 
 ## 2. Core types
 

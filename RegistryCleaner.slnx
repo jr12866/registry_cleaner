@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/RegistryCleaner.Core.Tests/RegistryCleaner.Core.Tests.csproj" />
+    <Project Path="tests/RegistryCleaner.Gui.Tests/RegistryCleaner.Gui.Tests.csproj" />
     <Project Path="tests/RegistryCleaner.TestHarness/RegistryCleaner.TestHarness.csproj" />
   </Folder>
 </Solution>

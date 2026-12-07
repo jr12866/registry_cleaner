@@ -43,4 +43,13 @@
     <EmbeddedResource Update="Resources\Strings.resx" />
   </ItemGroup>
 
+  <!--
+    The test suite reaches the view model, the dialog seam and the elevated step.
+    They are internal on purpose — they are not part of the tool's surface — so the
+    suite is named here rather than the types being made public for it.
+  -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="RegistryCleaner.Gui.Tests" />
+  </ItemGroup>
+
 </Project>

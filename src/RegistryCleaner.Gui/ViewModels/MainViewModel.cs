@@ -53,7 +53,9 @@ internal sealed partial class MainViewModel : ObservableObject
     private const int MinimumConfidence = 70;
 
     private readonly IDialogService _dialogs;
-    private readonly ScanService _scanService = new();
+    private readonly IScanService _scanService;
+    private readonly IWorkerRunner _worker;
+    private readonly IPlanService _planService;
     private readonly Dictionary<string, FindingRow> _rows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IRegistryRule> _rules = new(StringComparer.OrdinalIgnoreCase);
 
@@ -66,9 +68,27 @@ internal sealed partial class MainViewModel : ObservableObject
     /// Creates the view model.
     /// </summary>
     /// <param name="dialogs">The windows it may open.</param>
-    public MainViewModel(IDialogService dialogs)
+    /// <param name="scanService">
+    /// The scan. The default reads the registry; a test gives it something else.
+    /// </param>
+    /// <param name="worker">
+    /// The step that needs administrator rights. The default elevates; a test gives
+    /// it something else.
+    /// </param>
+    /// <param name="planService">
+    /// The hand-off to the removal. The default reads the registry to write the plan;
+    /// a test gives it something else.
+    /// </param>
+    public MainViewModel(
+        IDialogService dialogs,
+        IScanService? scanService = null,
+        IWorkerRunner? worker = null,
+        IPlanService? planService = null)
     {
         _dialogs = dialogs;
+        _scanService = scanService ?? new ScanService();
+        _worker = worker ?? new ElevatedRunner();
+        _planService = planService ?? new PlanService();
 
         foreach (var rule in RuleCatalog.All)
         {
@@ -179,7 +199,7 @@ internal sealed partial class MainViewModel : ObservableObject
     /// an elevated window may remove things without asking, and a standard one will
     /// ask when it gets to the removal.
     /// </remarks>
-    public bool IsElevated => ElevatedRunner.IsElevated;
+    public bool IsElevated => _worker.IsElevated;
 
     /// <summary>The label on the sort button.</summary>
     public string SortLabel => SortDescending ? Strings.FilterSortDescending : Strings.FilterSortAscending;
@@ -295,8 +315,74 @@ internal sealed partial class MainViewModel : ObservableObject
     /// <summary>
     /// Opens the backup history.
     /// </summary>
+    /// <remarks>
+    /// The window itself does not restore anything: it hands the chosen backup back
+    /// to the view model, which asks the user to confirm it and then does the
+    /// elevating. Keeping the decision here is what lets the restore path be tested
+    /// without a UAC prompt.
+    /// </remarks>
     [RelayCommand]
-    private void Restore() => _dialogs.ShowBackupHistory();
+    private void Restore() => _dialogs.ShowBackupHistory(RestoreBackupAsync);
+
+    /// <summary>
+    /// Restores a backup the user chose from the history.
+    /// </summary>
+    /// <param name="backup">The backup to put back.</param>
+    private async Task RestoreBackupAsync(BackupInfo backup)
+    {
+        if (!_dialogs.ConfirmRestore(backup.EntryCount, backup.Id))
+        {
+            return;
+        }
+
+        await RestoreAsync(backup.Directory, backup.Id);
+    }
+
+    /// <summary>
+    /// Puts a backup back, elevating to do it, and shows what happened.
+    /// </summary>
+    /// <param name="directory">Where the backup lives.</param>
+    /// <param name="backupId">Which backup it is.</param>
+    private async Task RestoreAsync(string directory, string? backupId)
+    {
+        var request = new WorkerRequest(
+            WorkerOperation.Restore,
+            directory,
+            _planService.ResultPath(),
+            false,
+            false,
+            false);
+
+        var envelope = await _worker.RunAsync(request, CancellationToken.None);
+
+        if (envelope.Succeeded)
+        {
+            _dialogs.ShowResult(envelope, null, null);
+            return;
+        }
+
+        ShowFailure(envelope);
+    }
+
+    /// <summary>
+    /// Builds the action that puts a removal back, when the result offers one.
+    /// </summary>
+    /// <param name="envelope">What the removal did.</param>
+    /// <returns>The action, or null when there is nothing to put back.</returns>
+    private Func<Task>? BuildUndo(WorkerEnvelope envelope)
+    {
+        if (!string.Equals(envelope.Operation, "apply", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        if (envelope.BackupDirectory is null)
+        {
+            return null;
+        }
+
+        return () => RestoreAsync(envelope.BackupDirectory, envelope.BackupId);
+    }
 
     /// <summary>
     /// Opens the rule catalog.
@@ -328,7 +414,7 @@ internal sealed partial class MainViewModel : ObservableObject
         }
 
         var planPath = WritePlan(selected);
-        var resultPath = PlanFileService.ResultPath();
+        var resultPath = _planService.ResultPath();
 
         try
         {
@@ -340,13 +426,13 @@ internal sealed partial class MainViewModel : ObservableObject
                 outcome.AcceptHigh,
                 false);
 
-            var envelope = await ElevatedRunner.RunAsync(request, CancellationToken.None);
+            var envelope = await _worker.RunAsync(request, CancellationToken.None);
 
             HandleApplyResult(envelope);
         }
         finally
         {
-            PlanFileService.Delete(planPath);
+            _planService.Delete(planPath);
         }
     }
 
@@ -365,7 +451,7 @@ internal sealed partial class MainViewModel : ObservableObject
         }
 
         var planPath = WritePlan(selected);
-        var resultPath = PlanFileService.ResultPath();
+        var resultPath = _planService.ResultPath();
 
         try
         {
@@ -377,11 +463,11 @@ internal sealed partial class MainViewModel : ObservableObject
                 false,
                 true);
 
-            var envelope = await ElevatedRunner.RunAsync(request, CancellationToken.None);
+            var envelope = await _worker.RunAsync(request, CancellationToken.None);
 
             if (envelope.Succeeded)
             {
-                _dialogs.ShowResult(envelope, null);
+                _dialogs.ShowResult(envelope, null, null);
             }
             else
             {
@@ -390,7 +476,7 @@ internal sealed partial class MainViewModel : ObservableObject
         }
         finally
         {
-            PlanFileService.Delete(planPath);
+            _planService.Delete(planPath);
         }
     }
 
@@ -877,16 +963,8 @@ internal sealed partial class MainViewModel : ObservableObject
     /// <summary>
     /// Writes the plan for a selection.
     /// </summary>
-    private string WritePlan(IReadOnlyList<FindingRow> selected)
-    {
-        var reader = new WindowsRegistryReader();
-
-        var plan = new PlanBuilder(reader).Build(
-            [.. selected.Select(row => row.Finding)],
-            _result?.StartedAt ?? DateTimeOffset.Now);
-
-        return PlanFileService.Write(plan);
-    }
+    private string WritePlan(IReadOnlyList<FindingRow> selected) =>
+        _planService.Write(selected, _result?.StartedAt ?? DateTimeOffset.Now);
 
     /// <summary>
     /// Shows what an apply did.
@@ -918,7 +996,7 @@ internal sealed partial class MainViewModel : ObservableObject
             ? null
             : string.Format(Strings.UndoCommandFormat, envelope.BackupId);
 
-        _dialogs.ShowResult(envelope, undo);
+        _dialogs.ShowResult(envelope, undo, BuildUndo(envelope));
     }
 
     /// <summary>
