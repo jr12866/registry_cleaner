@@ -8,9 +8,10 @@ A registry cleanup tool for **Windows 11** that scans the registry for stale, or
 leftover entries, **ranks every finding by severity**, and lets **the user choose** exactly what
 gets removed.
 
-> **Status: milestone M0 complete.** The solution scaffold, the registry abstraction layer,
-> the protected-path safety guard, the test harness, and the CI workflow are in place and
-> building clean. The first detection rules arrive in M1.
+> **Status: v0.1.0 released.** The scan engine, the 23-rule catalog, the command line, the
+> desktop application, and the backup-and-restore machinery are all in place. 474 tests pass, and
+> the release build publishes with zero warnings. The
+> [changelog](CHANGELOG.md) says what is in it.
 
 ---
 
@@ -26,11 +27,49 @@ get broken. This tool makes a different bargain:
 - Every removal is **reversible** — a verified backup is written before the first byte changes, and
   `restore` puts it back.
 
+## Getting it
+
+Download the archive, verify its checksum, and run it. Nothing has to be installed.
+
+| Download | Size | Needs |
+|----------|------|-------|
+| `RegistryCleaner-<version>-win-x64.zip` | 55.8 MB | nothing |
+| `RegistryCleaner-<version>-win-x64-fd.zip` | 0.3 MB | the .NET 11 Desktop Runtime |
+| `rc-<version>-win-x64.zip` | 33.4 MB | nothing — this is the command line |
+| `rc-<version>-win-x64-fd.zip` | 0.3 MB | the .NET 11 Desktop Runtime |
+
+Every archive has a SHA-256 checksum published beside it in `SHA256SUMS.txt`.
+
+```powershell
+# Verify what you downloaded
+Get-FileHash RegistryCleaner-0.1.0-win-x64.zip -Algorithm SHA256
+
+# The desktop application
+.\RegistryCleaner.exe
+```
+
+Or install it with `winget`:
+
+```powershell
+winget install jr12866.RegistryCleaner
+```
+
+> **The release is unsigned.** Windows SmartScreen warns on the first run of a downloaded
+> executable, and the file properties carry no publisher name. The checksums are the trust signal
+> until code signing lands — see [`docs/SIGNING.md`](docs/SIGNING.md).
+
+> **The self-contained desktop build is one executable and three small DLLs**, not one file. .NET 11
+> ships two of WPF's assemblies as C++/CLI mixed-mode binaries, and the single-file bundler puts
+> anything with a CLR header inside the bundle as managed code, which stops WPF from starting
+> ([dotnet/wpf#11842](https://github.com/dotnet/wpf/issues/11842)). The three files are
+> `DirectWriteForwarder.dll`, `System.Printing.dll` and `ijwhost.dll`, together under a megabyte,
+> and they have to stay next to the executable. The framework-dependent build is a single file.
+
 ## Documentation
 
 | Document | What it covers |
 |----------|----------------|
-| `HANDOFF.md` | *The maintainer's handoff. Tracked in the private development repository, and not published here.* Current state, build steps, the architecture snapshot, and the open items |
+| [`CHANGELOG.md`](CHANGELOG.md) | What each release contains |
 | [`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md) | How the registry works, why stale entries accumulate, the three detection primitives, and what separates a good cleaner from a dangerous one |
 | [`docs/PLAN.md`](docs/PLAN.md) | Goals, non-goals, the severity model, milestones, risks |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 28 architecture decision records with rationale and rejected alternatives |
@@ -49,7 +88,7 @@ get broken. This tool makes a different bargain:
 | Interfaces | CLI (primary) + WPF desktop GUI over one shared core |
 | Safety | Dry run by default, mandatory verified backup, protected paths enforced in code, escalating confirmation by tier |
 | Scope | No debloating, no registry compaction, no network calls, no telemetry |
-| Distribution | Portable signed EXE via GitHub Releases + `winget`. **Not** the Microsoft Store — elevation is disqualifying ([ADR-021](docs/DECISIONS.md#adr-021)) |
+| Distribution | Portable EXE via GitHub Releases + `winget`. **Not** the Microsoft Store — elevation is disqualifying ([ADR-021](docs/DECISIONS.md#adr-021)) |
 | License | **MIT**, open source, in a dedicated repository ([ADR-022](docs/DECISIONS.md#adr-022)) |
 
 ## Repository layout
@@ -57,6 +96,7 @@ get broken. This tool makes a different bargain:
 ```
 registry-cleaner/
 ├── LICENSE                  MIT
+├── CHANGELOG.md             what each release contains
 ├── CONTRIBUTING.md          how to build, and the rules a new detection rule must follow
 ├── SECURITY.md              vulnerability reporting, and what counts as one here
 ├── CODE_OF_CONDUCT.md
@@ -64,18 +104,21 @@ registry-cleaner/
 ├── global.json              pinned .NET 11 SDK
 ├── Directory.Build.props    shared build settings
 ├── Directory.Packages.props central package versions
-├── .github/workflows/       CI: build, test, publish, reproducible-build check
+├── .github/workflows/       CI: build, test, publish, run the published files, reproducible-build check
 ├── docs/                    the design documents
+├── packaging/winget/        the winget manifest, and how to submit it
 ├── src/
 │   ├── RegistryCleaner.Core/    rules, scoring, safety, remediation — no UI types
 │   ├── RegistryCleaner.Cli/     the `rc` command-line interface
 │   └── RegistryCleaner.Gui/     the WPF desktop application
-└── tests/
-    ├── RegistryCleaner.TestHarness/  in-memory registry + .reg-style fixtures
-    └── RegistryCleaner.Core.Tests/   the xUnit suite
+├── tests/
+│   ├── RegistryCleaner.TestHarness/  in-memory registry + .reg-style fixtures
+│   ├── RegistryCleaner.Core.Tests/   the xUnit suite for the core
+│   └── RegistryCleaner.Gui.Tests/    the xUnit suite for the view model
+└── tools/                   release and diagnostic scripts
 ```
 
-## Planned capabilities
+## What it does
 
 - **23 rules** across stale application registrations, orphaned COM registration, broken shell
   integration, stale startup entries, orphaned installer records, stale fonts/printers/DSNs, and
@@ -85,7 +128,7 @@ registry-cleaner/
 - **Severity-ordered listing** with per-finding plain-English explanation and raw evidence.
 - **Backup and restore**: a regedit-compatible `.reg` file plus a machine-readable manifest with
   SHA-256 verification.
-- **CLI**: `scan`, `plan`, `apply`, `restore`, `backups`, `verify`, `rules`, `export`.
+- **CLI**: `scan`, `plan`, `backup`, `apply`, `restore`, `backups`, `verify`, `rules`, `export`.
 - **WPF GUI**: severity tree with counts, sortable findings grid, detail pane with evidence,
   tiered confirmation dialogs, backup history.
 
@@ -108,6 +151,7 @@ verb for exactly that step and reports the result back to the window.
   reports entry counts, not inflated space savings.
 - **Touch anything it cannot justify.** No finding without evidence; no removal without a backup;
   no write to protected paths under any circumstance.
+- **Make a network call.** There is none in the tool, and none in the report it writes.
 
 ## Build
 
@@ -122,21 +166,39 @@ dotnet test  RegistryCleaner.slnx -c Release
 
 # Run the CLI
 src\RegistryCleaner.Cli\bin\Release\net11.0-windows\rc.exe --help
-
-# Produce the portable single-file GUI executable
-dotnet publish src\RegistryCleaner.Gui\RegistryCleaner.Gui.csproj -c Release -r win-x64 `
-  --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
-  -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-Measured on the target machine: **64.4 MB** self-contained compressed single-file executable
-(138.4 MB uncompressed; WPF cannot be trimmed).
+### The release build
+
+```powershell
+.\tools\Build-Release.ps1
+```
+
+That restores, builds, tests, publishes all four artefacts, **runs every published file**,
+hashes them, zips them, and writes the winget manifest. The validation step is the point of
+it: a publish that succeeds is not proof that the artefact works.
+
+The output lands in `artifacts\release`:
+
+| Artefact | Archive | Unpacked |
+|----------|---------|----------|
+| Desktop application, self-contained | `RegistryCleaner-<version>-win-x64.zip` — 55.8 MB | 61.8 MB, 4 files |
+| Desktop application, framework-dependent | `RegistryCleaner-<version>-win-x64-fd.zip` — 0.3 MB | 0.8 MB, 1 file |
+| Command line, self-contained | `rc-<version>-win-x64.zip` — 33.4 MB | 38.9 MB, 1 file |
+| Command line, framework-dependent | `rc-<version>-win-x64-fd.zip` — 0.3 MB | 0.7 MB, 1 file |
+
+A single artefact, by hand:
+
+```powershell
+dotnet publish src\RegistryCleaner.Gui\RegistryCleaner.Gui.csproj -c Release `
+  -p:PublishProfile=win-x64-self-contained -p:DebugType=none
+```
 
 > The solution uses the `.slnx` XML format, which needs the .NET 9.0.200 SDK or later and
 > Visual Studio 17.13 or later. The project already requires the .NET 11 SDK, so this costs
 > nothing.
 
-## Environment verified on 2026-11-20
+## Environment verified on 2026-12-06
 
 | Item | Status |
 |------|--------|
@@ -145,7 +207,7 @@ Measured on the target machine: **64.4 MB** self-contained compressed single-fil
 | `Microsoft.Win32.Registry` | Available from the shared framework; `net11.0-windows` target silences CA1416 |
 | Registry views | Both 64-bit and `WOW6432Node` present and readable |
 | WPF | `dotnet new wpf` + Release build succeed |
-| Single-file publish | Verified; sizes above |
+| Single-file publish | Verified; the self-contained desktop build is 61.8 MB unpacked and the published files were executed |
 | Elevation | The development session is **not** elevated — the tool must handle UAC relaunch |
 
 ## Contributing
@@ -156,4 +218,4 @@ new detection rule has to pass before it can be merged. If you find a bug that c
 
 ## License
 
-[MIT](LICENSE) © 2026 Joe
+[MIT](LICENSE) © 2026 Registry Cleaner contributors

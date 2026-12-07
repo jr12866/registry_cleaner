@@ -38,7 +38,7 @@ Three properties make that commitment real:
 | G2 | Present findings in severity order with plain-English reasoning | Every finding has `Risk`, `Confidence`, `Reason`, and `Evidence`; the GUI shows all four |
 | G3 | Make the user the decision-maker | Zero items are removed without explicit selection; the default selection set is empty except for the `Safe` tier, and even that requires a confirm click |
 | G4 | Make every change reversible | A backup exists for 100% of applied removals; `restore` round-trips a fixture registry exactly |
-| G5 | Ship as a single file with no runtime prerequisite | `dotnet publish` produces one `.exe`; verified by a release script. Measured: 64.4 MB self-contained + compressed, 138.4 MB uncompressed |
+| G5 | Ship as one file with no runtime prerequisite | `dotnet publish` produces one `.exe`; verified by a release script. Measured: 61.8 MB self-contained + compressed, 55.8 MB zipped. The desktop application is one `.exe` plus three small DLLs, because of [dotnet/wpf#11842](https://github.com/dotnet/wpf/issues/11842) — see §7 |
 | G6 | Never damage the machine | The protected-path denylist is enforced in code, not just in rule authoring, and is covered by tests that try to bypass it |
 
 ### Non-goals (explicitly out of scope)
@@ -183,7 +183,7 @@ Estimates assume one developer with AI assistance and a Windows 11 test machine.
 | **M2 — Rule catalog** | Full catalog through R-023, confidence scoring, risk tiering, evidence strings, HTML export | 3 days | ✅ **Complete** |
 | **M3 — Apply + restore** | Backup writer (`.reg` + manifest), verification, journal, apply engine, `restore` command, round-trip fixture test | 3 days | ✅ **Complete** |
 | **M4 — WPF GUI** | Scan → filter → review → select → clean → undo flow, detail pane, confirmation dialogs, elevation handling | 3 days | ✅ **Complete** |
-| **M5 — Hardening + ship** | Test coverage (the GUI layer has its suite now; this widens it), performance pass on large hives, single-file publish profiles, installer/bundle, user documentation | 2 days | — |
+| **M5 — Hardening + ship** | Test coverage (the GUI layer has its suite now; this widens it), performance pass on large hives, single-file publish profiles, installer/bundle, user documentation | 2 days | 🔶 **In progress** |
 
 Total ≈ **2 weeks**. Milestones M0–M2 deliver a fully usable CLI. The GUI is the last piece, so the
 product is valuable well before the schedule ends.
@@ -300,6 +300,26 @@ The GUI calls the same `ApplyEngine`, `BackupWriter` and `RestoreService` the CL
 button and `rc restore` cannot behave differently: the button *is* a restore, run by the same code.
 
 
+### What M5 has delivered
+
+| Item | Detail |
+|------|--------|
+| Publish profiles | Four of them, two per project: `win-x64-self-contained` and `win-x64-framework-dependent` for the desktop application and for the command line. Each carries the reason it is configured the way it is |
+| The release script | `tools\Build-Release.ps1` — restore, build, test, publish, **run every published file**, hash, zip, and write the `winget` manifest. It fails the build if there is even one warning |
+| The published files are executed | Both the release script and CI start the published desktop application in worker mode with a plan that does not exist, and require exit code 2 and a result envelope. A crash has no envelope, so it fails |
+| The bundling bug | The single-file publish that the plan had documented as the default **crashed on startup**. The cause is upstream: .NET 11 ships `DirectWriteForwarder.dll` and `System.Printing.dll` as C++/CLI mixed-mode assemblies, the single-file bundler treats anything with a CLR header as managed code, and WPF then cannot load them as native images ([dotnet/wpf#11842](https://github.com/dotnet/wpf/issues/11842)). Fixed by keeping the three affected files beside the executable |
+| Checksums | A `SHA256SUMS.txt` for the archives and for every file inside them, plus a `release-manifest.json` recording the version, the commit, the SDK and every hash |
+| The `winget` manifest | Generated from the build, so its `InstallerSha256` cannot drift from the archive it describes. `packaging\winget\README.md` has the submission procedure |
+| CI runs the artefact | The workflow publishes the desktop application and the command line and then executes them. Before this, CI published the broken profile and never ran it, which is why the crash went unnoticed |
+| User documentation | `CHANGELOG.md`, a rewritten `README.md` with the download sizes and the known issues, the publish-profile table corrected, and the release procedure documented |
+| Dependencies | The public channel's package and action versions were carried into this branch as content: `Microsoft.NET.Test.Sdk` 18.12.0, `xunit.runner.visualstudio` 4.0.1, `coverlet.collector` 10.1.1, `actions/checkout@v7`, `actions/setup-dotnet@v6`, `actions/upload-artifact@v7` |
+| Tests | **474 passing** — 403 in the Core and 71 for the desktop application — with 0 warnings |
+
+**Still open in M5:** the maintainer's full legal name, which has to reach the `LICENSE`, the
+`README` copyright line and the assembly metadata before the release is published; and the signing
+roadmap, which the release itself does not depend on.
+
+
 
 ### Open source release engineering (spans M0–M5)
 Because the project ships as open source under MIT (ADR-022), the following are requirements, not
@@ -309,26 +329,44 @@ extras:
 |-------------|-----|-----------|
 | **GitHub Actions CI** — build + test on every push and PR | SignPath requires a *verifiable build origin*; a broken main branch is a broken project | M0 |
 | **Reproducible release build** — pinned SDK via `global.json`, locked NuGet versions | A release that cannot be rebuilt from source cannot be verified | M0 |
-| **Signed commits or at least signed release tags** | Lets users confirm the release came from this repository | M5 |
-| **Release artifacts with published SHA-256 checksums** | Independent of any certificate; the strongest trust signal for a tool that asks for admin rights | M5 |
+| **Signed commits or at least signed release tags** | Lets users confirm the release came from this repository | M5 (deferred — GPG is not installed on the reference machine; the checksums carry the trust instead) |
+| **Release artifacts with published SHA-256 checksums** | Independent of any certificate; the strongest trust signal for a tool that asks for admin rights | M5 (done) |
 | **`SECURITY.md` with a private reporting channel** | Required by the SignPath Foundation's terms, and correct regardless | M0 (done) |
 | **Documentation of every rule with its risk tier** | Lets users audit what the tool will do before running it | M2 (done — `RULES.md`) |
-| **`winget` manifest** | The natural discovery channel for a developer/power-user Windows utility | M5 |
+| **`winget` manifest** | The natural discovery channel for a developer/power-user Windows utility | M5 (done) |
 
 ### Publish profiles
 
-Both profiles produce one file; they differ in what the user must already have installed.
+Both profiles differ in what the user must already have installed. Measured on the reference
+machine, with the v0.1.0 release build.
 
 | Profile | Command | Size | Requirement on the target machine |
 |---------|---------|------|-----------------------------------|
-| Self-contained + compressed | `dotnet publish -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true` | **64.4 MB** (measured) | None |
-| Self-contained, uncompressed | same without `EnableCompressionInSingleFile` | **138.4 MB** (measured) | None |
-| Framework-dependent | `dotnet publish -r win-x64 --self-contained false -p:PublishSingleFile=true` | ~1 MB | .NET 11 Desktop Runtime |
+| Self-contained + compressed | `dotnet publish -c Release -p:PublishProfile=win-x64-self-contained -p:DebugType=none` | **61.8 MB** unpacked, 55.8 MB zipped | None |
+| Framework-dependent | `dotnet publish -c Release -p:PublishProfile=win-x64-framework-dependent -p:DebugType=none` | **0.8 MB** unpacked, 0.3 MB zipped | .NET 11 Desktop Runtime |
 
-The self-contained compressed profile is the default for distribution. The framework-dependent
-profile is offered for managed corporate environments that already standardize on the runtime.
-WPF is not trimmable, so the self-contained floor is high — a framework constraint, not a project
-choice.
+The self-contained profile is the default for distribution. The framework-dependent profile is
+offered for managed corporate environments that already standardize on the runtime. WPF is not
+trimmable, so the self-contained floor is high — a framework constraint, not a project choice.
+
+**The self-contained desktop build is one executable and three small DLLs, not one file.** .NET 11
+ships `DirectWriteForwarder.dll` and `System.Printing.dll` as C++/CLI mixed-mode assemblies; the
+single-file bundler classifies an assembly by looking for a CLR header, so it puts them inside the
+bundle as managed code, and WPF then cannot load them as native images. The application dies at
+startup with a `BadImageFormatException`. This is upstream bug
+[dotnet/wpf#11842](https://github.com/dotnet/wpf/issues/11842), still open in 11.0.0, and it is not
+specific to this project: an empty WPF application fails the same way.
+
+The `KeepIjwAssembliesOutOfBundle` target in `RegistryCleaner.Gui.csproj` keeps the three affected
+files beside the executable instead. The alternative — `IncludeAllContentForSelfExtract=true` —
+also works, and also produces one file, but it opts into a legacy compatibility mode that
+Microsoft documents as "not recommended" and that "might be removed in a future release", and it
+extracts about 256 MB to disk on the first run. The command line does not use WPF and so has
+neither problem: its self-contained build is genuinely one file.
+
+**The published files are executed by the release script and by CI.** A publish that succeeds is
+not proof that the artefact works; the crash above was invisible until something ran the file.
+
 
 ## 8. Honest framing of the value proposition
 
@@ -382,9 +420,11 @@ uselessness. This project takes a clear position:
 5. **Public or closed source** — resolved: public, MIT (ADR-022).
 6. **GitHub organization / repository name** — resolved. The repository is published at
    <https://github.com/jr12866/registry_cleaner>, public, on branch `main`.
-7. **The maintainer's full legal name** — the `LICENSE` and the `README` copyright line still
-   read "Joe". Replace both with your full legal name so they match the name on the signing
-   certificate (Certum renders it as "Open Source Developer, *name*").
+7. **The maintainer's full legal name** — **resolved.** The `LICENSE`, the `README` copyright line and
+   the assembly metadata all name **Registry Cleaner contributors** rather than an individual, so
+   no personal name is published anywhere in the release. A signing certificate bought later can
+   still be issued to a person — Certum renders it as "Open Source Developer, *name*" — without
+   the release having to name one.
 
 ## 11. Companion documents
 
