@@ -52,4 +52,41 @@
     <InternalsVisibleTo Include="RegistryCleaner.Gui.Tests" />
   </ItemGroup>
 
+  <!--
+    .NET 11 ships two of WPF's own assemblies as C++/CLI mixed-mode binaries.
+    The single-file bundler decides what a file is by looking for a CLR
+    header, so it treats those two as ordinary managed code and puts them
+    inside the bundle. WPF then asks Windows to load them as native images,
+    the bundled copy is not one, and the application dies during startup with
+    a BadImageFormatException.
+
+    That is upstream bug dotnet/wpf#11842, still open in 11.0.0, and it is not
+    specific to this application: an empty WPF project fails the same way.
+    The workaround is to keep the affected files next to the executable rather
+    than inside it. The bundle still carries everything else, so the published
+    folder is one .exe plus three small DLLs, and the modern in-memory
+    single-file behaviour is kept — as opposed to IncludeAllContentForSelfExtract,
+    which extracts the whole runtime to disk on every launch and is documented
+    as a legacy mode that may be removed.
+
+    Delete this target when the issue is fixed upstream.
+  -->
+  <Target Name="KeepIjwAssembliesOutOfBundle"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(PublishSingleFile)' == 'true'">
+
+    <ItemGroup>
+      <ResolvedFileToPublish Condition="'%(ResolvedFileToPublish.Filename)' == 'DirectWriteForwarder'">
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Condition="'%(ResolvedFileToPublish.Filename)' == 'System.Printing'">
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Condition="'%(ResolvedFileToPublish.Filename)' == 'ijwhost'">
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+
+  </Target>
+
 </Project>

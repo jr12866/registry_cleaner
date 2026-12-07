@@ -22,10 +22,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -45,20 +45,71 @@ jobs:
           & $cli --version
           if ($LASTEXITCODE -ne 0) { throw "rc exited with $LASTEXITCODE" }
 
-      - name: Verify the GUI builds as a single file
+      # The published files are what users download, so they are what gets
+      # checked. A publish that succeeds is not proof that the artefact runs:
+      # the .NET 11 single-file bundler has produced executables that publish
+      # cleanly and then die on startup (dotnet/wpf#11842).
+      - name: Publish the desktop application
         run: >
           dotnet publish src/RegistryCleaner.Gui/RegistryCleaner.Gui.csproj
-          -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true
-          -p:EnableCompressionInSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          -o artifacts/publish
+          -c Release -p:PublishProfile=win-x64-self-contained
+          -p:DebugType=none
+          -o artifacts/gui
+
+      - name: Publish the command line
+        run: >
+          dotnet publish src/RegistryCleaner.Cli/RegistryCleaner.Cli.csproj
+          -c Release -p:PublishProfile=win-x64-self-contained
+          -p:DebugType=none
+          -o artifacts/cli
+
+      - name: Verify the published desktop application runs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = "artifacts/gui/RegistryCleaner.exe"
+          if (-not (Test-Path $exe)) { throw "No executable was published." }
+
+          # Worker mode with a plan that does not exist: the correct answer is
+          # a refusal with an envelope, not a crash.
+          $result = Join-Path $env:RUNNER_TEMP "worker-result.json"
+          $process = Start-Process -FilePath $exe `
+            -ArgumentList @('--worker', 'apply', '--input', 'there-is-no-plan.json', '--result', '"' + $result + '"') `
+            -PassThru -Wait -NoNewWindow
+
+          if ($process.ExitCode -ne 2) {
+            throw "The published application exited with $($process.ExitCode) instead of 2."
+          }
+          if (-not (Test-Path $result)) {
+            throw "The published application wrote no result envelope. It crashed rather than refusing."
+          }
+
+          $envelope = Get-Content $result -Raw | ConvertFrom-Json
+          if ($envelope.succeeded -ne $false) {
+            throw "The published application reported success for a plan that does not exist."
+          }
+          if ($envelope.removed -ne 0) {
+            throw "The published application removed $($envelope.removed) items from a plan that does not exist."
+          }
+
+          "The published application ran and refused cleanly."
+
+      - name: Verify the published command line runs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cli = "artifacts/cli/rc.exe"
+          if (-not (Test-Path $cli)) { throw "No executable was published." }
+          & $cli --version
+          if ($LASTEXITCODE -ne 0) { throw "The published rc exited with $LASTEXITCODE" }
 
       - name: Upload the portable build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: registry-cleaner-win-x64
-          path: artifacts/publish/*
+          path: |
+            artifacts/gui/*
+            artifacts/cli/*
           if-no-files-found: error
 
   # The release build must be reproducible: the SignPath Foundation requires that
@@ -70,10 +121,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -81,20 +132,31 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          function Build-Once([string]$out) {
+          function Build-Once([string] $out) {
             dotnet publish src/RegistryCleaner.Gui/RegistryCleaner.Gui.csproj `
-              -c Release -r win-x64 --self-contained true `
-              -p:PublishSingleFile=true `
-              -p:EnableCompressionInSingleFile=true `
-              -p:IncludeNativeLibrariesForSelfExtract=true `
+              -c Release -p:PublishProfile=win-x64-self-contained `
+              -p:DebugType=none `
               -p:ContinuousIntegrationBuild=true `
               -o $out | Out-Null
           }
           Build-Once "artifacts/a"
           Build-Once "artifacts/b"
-          $a = Get-FileHash "artifacts/a/RegistryCleaner.exe" -Algorithm SHA256
-          $b = Get-FileHash "artifacts/b/RegistryCleaner.exe" -Algorithm SHA256
-          if ($a.Hash -ne $b.Hash) {
-            throw "Build is not reproducible: $($a.Hash) != $($b.Hash)"
+
+          # Every published file is compared, not just the executable: the
+          # bundle is one file and the mixed-mode assemblies are three more.
+          $first = Get-ChildItem "artifacts/a" -File | Sort-Object Name
+          $second = Get-ChildItem "artifacts/b" -File | Sort-Object Name
+
+          if ($first.Count -ne $second.Count) {
+            throw "The two builds produced different file counts: $($first.Count) and $($second.Count)."
           }
-          "Reproducible: $($a.Hash)"
+
+          foreach ($file in $first) {
+            $a = (Get-FileHash $file.FullName -Algorithm SHA256).Hash
+            $b = (Get-FileHash (Join-Path "artifacts/b" $file.Name) -Algorithm SHA256).Hash
+            if ($a -ne $b) {
+              throw "Build is not reproducible for $($file.Name): $a != $b"
+            }
+          }
+
+          "Reproducible: $($first.Count) files, identical hashes."
