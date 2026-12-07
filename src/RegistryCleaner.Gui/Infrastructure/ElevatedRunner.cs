@@ -131,11 +131,21 @@ internal sealed class ElevatedRunner : IWorkerRunner
                 "dotnet",
                 StringComparison.OrdinalIgnoreCase))
         {
-            var assembly = Assembly.GetEntryAssembly()?.Location;
+            // The assembly's own path is worked out from the directory and its
+            // name rather than from Assembly.Location, because that property is
+            // empty in a single-file application — and a single-file application
+            // is never started by the muxer, so this is the only place the
+            // question arises.
+            var name = Assembly.GetEntryAssembly()?.GetName().Name;
 
-            if (!string.IsNullOrEmpty(assembly))
+            if (!string.IsNullOrEmpty(name))
             {
-                return (processPath, Quote(assembly));
+                var assembly = Path.Combine(AppContext.BaseDirectory, $"{name}.dll");
+
+                if (File.Exists(assembly))
+                {
+                    return (processPath, Quote(assembly));
+                }
             }
         }
 
